@@ -1,0 +1,31 @@
+{
+  "schema": "pc-2164-cpp17/1",
+  "grid_coarse": {"nx": 10, "ny": 10, "active_cells": 87},
+  "grid_fine": {"nx": 12, "ny": 12, "active_cells": 123},
+  "rect_control": {"nx": 12, "ny": 12, "active_cells": 144},
+  "max_hall_skew_err": 0,
+  "rect_k10_rel_err": 0.00569854373646617,
+  "rect_k01_rel_err": 0.005698543736469485,
+  "notched_grid_conv_k0": 0.04284167820544672,
+  "notched_grid_conv_k1": 0.01207428214548914,
+  "crosscheck": {
+    "nu_x_705": 28.80821028595972,
+    "Bx_705_T": 2.53022115691123,
+    "eta_705_eq47": 0.4391971865287757,
+    "R_c_705_nm": 122.426879301458,
+    "X_cav_LP_eta040": 0.3143046618229481,
+    "thermal_x_3K": 10.39835999229348,
+    "thermal_coth_m1_3K": 1.858357501432337e-09,
+    "amp_ratio_qR4_gap6p03": 0.01594591146829953,
+    "sp_ideal_705_m_per_s": 5423676.045673969,
+    "q_rc_1p5mS_inv_um": 2.598091031262239,
+    "T_pow_rel_1p5mS": 0.7861570273314383,
+    "lp1_res_THz": 0.8801428498549712,
+    "up1_res_THz": 1.920142849854971,
+    "lp2_inc_res_THz": 1.160018017942021,
+    "up2_inc_res_THz": 1.56091582029585,
+    "mp_coh_res_THz": 1.38149916777989,
+    "f_rg20_re_THz": 0.9267209508682501,
+    "f_rg20_im_THz": -0.08873989463227668
+  }
+}

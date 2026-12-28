@@ -1,0 +1,399 @@
+{
+  "schema": "pc-2164-theorems/1",
+  "source_arxiv": "2605.27319v2",
+  "library_versions": {
+    "sympy": "1.14.0",
+    "python_flint": "0.9.0",
+    "mpmath": "1.4.1",
+    "arb_dps": 80
+  },
+  "theorem_1_interlacing_and_collapse": {
+    "pzw_charpoly_residual": "0",
+    "eq4_B0_asymptote_residual": "0",
+    "resonant_eigenvalues_residual": "0",
+    "photonic_weight_formula": "1/2 * (1 - eta / sqrt(1 + eta^2))",
+    "photonic_weight_residual": "0",
+    "photonic_weight_eta040": {
+      "mid": "0.314304661822948137",
+      "rad": "1.25933e-81",
+      "lo": "0.314304661822948137",
+      "hi": "0.314304661822948137"
+    },
+    "photonic_weight_eta0439": {
+      "mid": "0.298937569503701838",
+      "rad": "1.49671e-81",
+      "lo": "0.298937569503701838",
+      "hi": "0.298937569503701838"
+    },
+    "secular_3mode_residual": "0",
+    "strict_monotonicity_verified": true,
+    "bright_dark_orthogonality_residual": "0",
+    "bright_dark_decoupling_verified": true,
+    "cri_re_ratio_at_resonance": "gamma^2 / (4*w_cyc^2 + gamma^2)",
+    "thermal_x_3K": {
+      "mid": "10.3983599922934794",
+      "rad": "1.35194e-79",
+      "lo": "10.3983599922934794",
+      "hi": "10.3983599922934794"
+    },
+    "thermal_coth_minus_1_3K": {
+      "mid": "1.85835750143234084e-9",
+      "rad": "2.76976e-79",
+      "lo": "1.85835750143234084e-9",
+      "hi": "1.85835750143234084e-9"
+    },
+    "n705_nu_x": {
+      "mid": "28.8082102859597220",
+      "rad": "2.62894e-79",
+      "lo": "28.8082102859597220",
+      "hi": "28.8082102859597220"
+    },
+    "n705_Bx_T": {
+      "mid": "2.53022115691123016",
+      "rad": "7.70392e-80",
+      "lo": "2.53022115691123016",
+      "hi": "2.53022115691123016"
+    },
+    "interlacing_n705_fp050": [
+      {
+        "B_T": "1.8",
+        "f_cyc_THz": "0.92482034371120",
+        "f_mp2_THz": "1.0513290009041",
+        "coh_LP_THz": "0.66371099500002",
+        "coh_MP_THz": "1.0379463027073",
+        "coh_UP_THz": "1.8347862338966",
+        "inc_LP1_THz": "0.67514613791899",
+        "inc_LP2_THz": "0.96045972139450",
+        "strict_interlacing_verified": true
+      },
+      {
+        "B_T": "2.0",
+        "f_cyc_THz": "1.0275781596791",
+        "f_mp2_THz": "1.1427672003735",
+        "coh_LP_THz": "0.72369394431137",
+        "coh_MP_THz": "1.1299482211307",
+        "coh_UP_THz": "1.8668202487196",
+        "inc_LP1_THz": "0.73713452716417",
+        "inc_LP2_THz": "1.0266008801297",
+        "strict_interlacing_verified": true
+      },
+      {
+        "B_T": "2.2",
+        "f_cyc_THz": "1.1303359756470",
+        "f_mp2_THz": "1.2359852013038",
+        "coh_LP_THz": "0.77966017094014",
+        "coh_MP_THz": "1.2237351399627",
+        "coh_UP_THz": "1.9035811411006",
+        "inc_LP1_THz": "0.79487960425293",
+        "inc_LP2_THz": "1.0852897558602",
+        "strict_interlacing_verified": true
+      },
+      {
+        "B_T": "2.4",
+        "f_cyc_THz": "1.2330937916149",
+        "f_mp2_THz": "1.3306089955052",
+        "coh_LP_THz": "0.83137297625597",
+        "coh_MP_THz": "1.3189168856383",
+        "coh_UP_THz": "1.9452552071561",
+        "inc_LP1_THz": "0.84806383835322",
+        "inc_LP2_THz": "1.1340810976731",
+        "strict_interlacing_verified": true
+      },
+      {
+        "B_T": "2.53",
+        "f_cyc_THz": "1.2998863719941",
+        "f_mp2_THz": "1.3927327741157",
+        "coh_LP_THz": "0.86263429175233",
+        "coh_MP_THz": "1.3813925242584",
+        "coh_UP_THz": "1.9750255524442",
+        "inc_LP1_THz": "0.88009009643282",
+        "inc_LP2_THz": "1.1599778118553",
+        "strict_interlacing_verified": true
+      },
+      {
+        "B_T": "2.6",
+        "f_cyc_THz": "1.3358516075828",
+        "f_mp2_THz": "1.4263588319500",
+        "coh_LP_THz": "0.87869190552991",
+        "coh_MP_THz": "1.4152037264485",
+        "coh_UP_THz": "1.9919332274868",
+        "inc_LP1_THz": "0.89649329880173",
+        "inc_LP2_THz": "1.1720763558156",
+        "strict_interlacing_verified": true
+      },
+      {
+        "B_T": "2.8",
+        "f_cyc_THz": "1.4386094235508",
+        "f_mp2_THz": "1.5230223483354",
+        "coh_LP_THz": "0.92158925192832",
+        "coh_MP_THz": "1.5123777162112",
+        "coh_UP_THz": "2.0435951265591",
+        "inc_LP1_THz": "0.94011875289771",
+        "inc_LP2_THz": "1.2002846588425",
+        "strict_interlacing_verified": true
+      },
+      {
+        "B_T": "3.0",
+        "f_cyc_THz": "1.5413672395187",
+        "f_mp2_THz": "1.6204360422619",
+        "coh_LP_THz": "0.96015256897270",
+        "coh_MP_THz": "1.6102727373759",
+        "coh_UP_THz": "2.1001082566577",
+        "inc_LP1_THz": "0.97903816911308",
+        "inc_LP2_THz": "1.2208024840961",
+        "strict_interlacing_verified": true
+      },
+      {
+        "B_T": "3.2",
+        "f_cyc_THz": "1.6441250554866",
+        "f_mp2_THz": "1.7184723442869",
+        "coh_LP_THz": "0.99457291906826",
+        "coh_MP_THz": "1.7087605278456",
+        "coh_UP_THz": "2.1612395895158",
+        "inc_LP1_THz": "1.0134796620515",
+        "inc_LP2_THz": "1.2357661219354",
+        "strict_interlacing_verified": true
+      }
+    ],
+    "no_go_statement": "For any positive-definite coherent 1-cavity + M-matter Hopfield Hamiltonian with lowest mode w_1(B) = w_cyc(B), strict interlacing 0 < Omega_0 < w_1(B) < Omega_1 < ... forbids any second polariton branch in the open interval (Omega_0(B), w_cyc(B))."
+  },
+  "theorem_2_multipole_exclusion": {
+    "large_N_quad_coeff_limit": "1/2 (gives |F2/F1| ~ (1/4)*q*R_c)",
+    "large_N_oct_coeff_limit": "1/6 (gives |F3/F1| ~ (1/24)*(q*R_c)^2)",
+    "prose_deltaN3_scaling_flag": "SI p. 22 prose states 'at least O(q^2 l_B^2)'; exact scaling is O(q^2 l_B^2) for Delta|N|=2 and O(q^3 l_B^3) for Delta|N|=3",
+    "exact_ratios_by_N": [
+      {
+        "N": 2,
+        "F2_over_F1_over_t": "0.8001991549907407",
+        "c2_over_sqrtN": "0.5658262487936979",
+        "F3_over_F1_over_t2": "0.5073059361772882",
+        "c3_over_N": "0.2536529680886441"
+      },
+      {
+        "N": 5,
+        "F2_over_F1_over_t": "1.174362826906705",
+        "c2_over_sqrtN": "0.5251910222424422",
+        "F3_over_F1_over_t2": "1.001157521214260",
+        "c3_over_N": "0.2002315042428520"
+      },
+      {
+        "N": 10,
+        "F2_over_F1_over_t": "1.620741758467019",
+        "c2_over_sqrtN": "0.5125235455702270",
+        "F3_over_F1_over_t2": "1.833631259766538",
+        "c3_over_N": "0.1833631259766538"
+      },
+      {
+        "N": 20,
+        "F2_over_F1_over_t": "2.264031944214542",
+        "c2_over_sqrtN": "0.5062529330494728",
+        "F3_over_F1_over_t2": "3.500076087585685",
+        "c3_over_N": "0.1750038043792843"
+      },
+      {
+        "N": 29,
+        "F2_over_F1_over_t": "2.715799498732473",
+        "c2_over_sqrtN": "0.5043113063381944",
+        "F3_over_F1_over_t2": "5.000036466280755",
+        "c3_over_N": "0.1724150505614053"
+      }
+    ],
+    "R_c_resonant_nm": {
+      "mid": "122.426879301457951",
+      "rad": "9.00207e-79",
+      "lo": "122.426879301457951",
+      "hi": "122.426879301457951"
+    },
+    "R_c_invariance_max_rel_err": "0e-79",
+    "rc_and_fine_splittings": [
+      {
+        "n_1e12_cm2": 0.1,
+        "nu_x": "3.43100791568",
+        "Bx_T": "0.301344954498",
+        "lB_nm": "46.7359334803",
+        "R_c_nm": "122.426879301",
+        "nonpar_adj_LL_THz": "0.2040493038",
+        "zeeman_THz": "0.008435395587"
+      },
+      {
+        "n_1e12_cm2": 1.97,
+        "nu_x": "15.2284195422",
+        "Bx_T": "1.33750999904",
+        "lB_nm": "22.1837194870",
+        "R_c_nm": "122.426879301",
+        "nonpar_adj_LL_THz": "0.04265795854",
+        "zeeman_THz": "0.03744023510"
+      },
+      {
+        "n_1e12_cm2": 4.32,
+        "nu_x": "22.5508851648",
+        "Bx_T": "1.98064115002",
+        "lB_nm": "18.2297194394",
+        "R_c_nm": "122.426879301",
+        "nonpar_adj_LL_THz": "0.02796680030",
+        "zeeman_THz": "0.05544307733"
+      },
+      {
+        "n_1e12_cm2": 4.89,
+        "nu_x": "23.9925356939",
+        "Bx_T": "2.10726111820",
+        "lB_nm": "17.6735464931",
+        "R_c_nm": "122.426879301",
+        "nonpar_adj_LL_THz": "0.02681276591",
+        "zeeman_THz": "0.05898748551"
+      },
+      {
+        "n_1e12_cm2": 5.92,
+        "nu_x": "26.3987019907",
+        "Bx_T": "2.31859437392",
+        "lB_nm": "16.8488589577",
+        "R_c_nm": "122.426879301",
+        "nonpar_adj_LL_THz": "0.02476871208",
+        "zeeman_THz": "0.06490322953"
+      },
+      {
+        "n_1e12_cm2": 7.05,
+        "nu_x": "28.8082102860",
+        "Bx_T": "2.53022115691",
+        "lB_nm": "16.1288588871",
+        "R_c_nm": "122.426879301",
+        "nonpar_adj_LL_THz": "0.02222713697",
+        "zeeman_THz": "0.07082719011"
+      }
+    ],
+    "q_gap_6p03um_inv_um": "0.5209938066",
+    "amp_ratio_qR_over_4_gap6p03": {
+      "mid": "0.0159459114682995280",
+      "rad": "1.68443e-82",
+      "lo": "0.0159459114682995280",
+      "hi": "0.0159459114682995280"
+    },
+    "exact_laguerre_ratio_N29_gap6p03": {
+      "mid": "0.0160859925033845402",
+      "rad": "1.50377e-73",
+      "lo": "0.0160859925033845402",
+      "hi": "0.0160859925033845402"
+    },
+    "osc_strength_ratio_gap6p03": {
+      "mid": "0.000254272092554846409",
+      "rad": "5.88670e-84",
+      "lo": "0.000254272092554846409",
+      "hi": "0.000254272092554846409"
+    },
+    "osc_strength_ratio_gap5p0": {
+      "mid": "0.000369822485207100592",
+      "rad": "8.69907e-84",
+      "lo": "0.000369822485207100592",
+      "hi": "0.000369822485207100592"
+    },
+    "amp_ratio_qR_over_4_edge173nm": {
+      "mid": "0.176917455637945015",
+      "rad": "1.70787e-81",
+      "lo": "0.176917455637945015",
+      "hi": "0.176917455637945015"
+    },
+    "quad_3mode_generous_eta005": {
+      "LP_THz": "0.87975240853652",
+      "MP_THz": "1.9165565439249",
+      "UP_THz": "2.6060212419726",
+      "LP_shift_THz": "0.0003904413185"
+    },
+    "quad_3mode_realistic_gap6p03": {
+      "eta_q": "0.009020369705",
+      "LP_shift_THz": "1.271089596e-5"
+    },
+    "thermal_kBT_over_h_3K_THz": {
+      "mid": "0.0625098573699827189",
+      "rad": "3.73028e-82",
+      "lo": "0.0625098573699827189",
+      "hi": "0.0625098573699827189"
+    },
+    "bernstein_crossing_B_T": "1.26511057846"
+  },
+  "theorem_3_resistive_gate_electrodynamics": {
+    "ideal_gate_limit_residual": "0",
+    "ungated_limit_residual": "0",
+    "ungated_thin_d_limit_residual": "0",
+    "q_rc_formula_residual": "0",
+    "eps_hbn_ani": {
+      "mid": "4.91426495012224590",
+      "rad": "1.30716e-80",
+      "lo": "4.91426495012224590",
+      "hi": "4.91426495012224590"
+    },
+    "d_eff_b_nm": {
+      "mid": "35.1018925008731850",
+      "rad": "1.98176e-79",
+      "lo": "35.1018925008731850",
+      "hi": "35.1018925008731850"
+    },
+    "s_p_ideal_705_m_per_s": {
+      "mid": "5423676.04567397026",
+      "rad": "1.03670e-73",
+      "lo": "5423676.04567397026",
+      "hi": "5423676.04567397026"
+    },
+    "s_p_over_vF_705": {
+      "mid": "5.42367604567397026",
+      "rad": "1.12104e-79",
+      "lo": "5.42367604567397026",
+      "hi": "5.42367604567397026"
+    },
+    "q_rc_1p5mS_inv_um": {
+      "mid": "2.59809103126223912",
+      "rad": "3.49242e-80",
+      "lo": "2.59809103126223912",
+      "hi": "2.59809103126223912"
+    },
+    "L_rc_1p5mS_um": {
+      "mid": "1.20919267869667482",
+      "rad": "1.80829e-80",
+      "lo": "1.20919267869667482",
+      "hi": "1.20919267869667482"
+    },
+    "Z0_ohm": {
+      "mid": "376.730313461770655",
+      "rad": "2.67044e-78",
+      "lo": "376.730313461770655",
+      "hi": "376.730313461770655"
+    },
+    "T_pow_rel_bare_G_1p5mS": {
+      "mid": "0.786157027331438366",
+      "rad": "2.02746e-80",
+      "lo": "0.786157027331438366",
+      "hi": "0.786157027331438366"
+    },
+    "T_pow_rel_bare_sigma_1p5Sm_x_4nm": {
+      "mid": "0.999998977325319985",
+      "rad": "2.39796e-80",
+      "lo": "0.999998977325319985",
+      "hi": "0.999998977325319985"
+    },
+    "T_pow_rel_bare_G_40mS": {
+      "mid": "0.0514441403608878317",
+      "rad": "1.70004e-81",
+      "lo": "0.0514441403608878317",
+      "hi": "0.0514441403608878317"
+    },
+    "C_top_over_C_bot_static": {
+      "mid": "0.275794938351719663",
+      "rad": "7.31786e-81",
+      "lo": "0.275794938351719663",
+      "hi": "0.275794938351719663"
+    },
+    "dispersion_rows": 45,
+    "note_G_BG": "1.5 mS sheet conductance (R_sq = 667 Ohm/sq) gives T/T_bare = 0.786, consistent with a THz-transmissive 4 nm Cr/Pt gate; whereas literal 1.5e-3 S/m * 4 nm = 6e-12 S is completely insulating and 1.5 S/m * 4 nm = 6e-9 S is still 2.5e5x too resistive to affect the cSRR Q-factor."
+  },
+  "theorem_5_resolvability_and_matrix": {
+    "rayleigh_imp_exponent": "3/4",
+    "first_resolved_density_imp_1e12_cm2": 4.32,
+    "atlas_rows": 11,
+    "matrix_models": 8,
+    "falsifiable_experiments": [
+      "1. In-plane polarizer rotation / circular polarization helicity: H2a finite-k magnetoplasmon has reduced helicity selectivity vs uniform CR (cf. Yahniuk et al. 2026) and shifts weight with H-slot orientation.",
+      "2. Tilted magnetic field (fixed B_perp, varying B_parallel): rules out Zeeman (scales with B_tot) vs orbital/plasmon modes (depend only on B_perp).",
+      "3. Resonator gap-width w_gap & flake-reshaping lithography: H2a predicts f_p ~ pi/w_gap (ideal gate) or resistive-gate scaling, shifting satellite blue-ward as w_gap shrinks, while H4/H5 stay fixed.",
+      "4. Back-gate sheet conductance G_BG swap (Cr/Pt vs thick graphite vs high-R gate): tests exact resistive-gate RC screening crossover L_rc = pi*sqrt(G_BG*d_b/(w*eps0*eps_z))."
+    ]
+  }
+}

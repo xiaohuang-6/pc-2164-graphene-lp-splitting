@@ -1,0 +1,124 @@
+{
+  "constraints": [
+    "C1_df_0p25_0p30",
+    "C2_below_wcyc_no_AC",
+    "C3_eh_sym",
+    "C4_onset_gt_4e12",
+    "C5_no_bare_cav_peak",
+    "C6_no_sharp_gap_UP2"
+  ],
+  "models": [
+    {
+      "id": "H1_quadrupole_dN2_Bernstein",
+      "name": "Higher-multipole Delta|N|=2 LL transitions / Bernstein modes",
+      "scores": {
+        "C1_df_0p25_0p30": "FAIL",
+        "C2_below_wcyc_no_AC": "FAIL",
+        "C3_eh_sym": "PASS",
+        "C4_onset_gt_4e12": "FAIL",
+        "C5_no_bare_cav_peak": "PASS",
+        "C6_no_sharp_gap_UP2": "PASS"
+      },
+      "verdict": "EXCLUDED",
+      "evidence": "2*w_cyc(B_x)=2.60 THz (crosses at B_x/2=1.27 T); |F2/F1|^2 = (q*R_c/4)^2 ~ 3.7e-4 at gap center; LP shift < 1e-3 THz even at inflated eta_q=0.05."
+    },
+    {
+      "id": "H2a_incoherent_finite_k_mp",
+      "name": "Incoherent / weakly-coupled 2-channel finite-k magnetoplasmon + CR",
+      "scores": {
+        "C1_df_0p25_0p30": "PASS",
+        "C2_below_wcyc_no_AC": "PASS",
+        "C3_eh_sym": "PASS",
+        "C4_onset_gt_4e12": "PASS",
+        "C5_no_bare_cav_peak": "PASS",
+        "C6_no_sharp_gap_UP2": "PASS"
+      },
+      "verdict": "LEADING_CANDIDATE",
+      "evidence": "LP2 matches Fig. S9 (1.06-1.15 THz across B=2.2-2.8 T) strictly below w_cyc; UP2 suppressed & blue-shifted by fp~0.5 THz; Rayleigh onset hits n=4.32e12 for gam~n^-1/2."
+    },
+    {
+      "id": "H2b_coherent_1cav_M_mp",
+      "name": "Coherent single-cavity + M-mode bulk magnetoplasmon Hopfield",
+      "scores": {
+        "C1_df_0p25_0p30": "FAIL",
+        "C2_below_wcyc_no_AC": "FAIL",
+        "C3_eh_sym": "PASS",
+        "C4_onset_gt_4e12": "FAIL",
+        "C5_no_bare_cav_peak": "PASS",
+        "C6_no_sharp_gap_UP2": "PASS"
+      },
+      "verdict": "EXCLUDED_BY_THEOREM_1A",
+      "evidence": "Cauchy interlacing forces MP > w_cyc(B) (1.38-1.56 THz at B=2.53-2.90 T) and dissipative T(w) shows zero second peak in [0.55, 1.45] THz."
+    },
+    {
+      "id": "H3_degenerate_spatial_patches_1cav",
+      "name": "Equal-density spatial patches coupled coherently to 1 cavity mode",
+      "scores": {
+        "C1_df_0p25_0p30": "FAIL",
+        "C2_below_wcyc_no_AC": "FAIL",
+        "C3_eh_sym": "PASS",
+        "C4_onset_gt_4e12": "FAIL",
+        "C5_no_bare_cav_peak": "PASS",
+        "C6_no_sharp_gap_UP2": "PASS"
+      },
+      "verdict": "EXCLUDED_BY_THEOREM_1B",
+      "evidence": "Exact orthogonal rotation collapses K degenerate patches into 1 bright mode (g_eff=sqrt(sum g_j^2)) and K-1 dark modes: zero splitting."
+    },
+    {
+      "id": "H4_incoherent_weaker_coupling_fp0",
+      "name": "Incoherent weaker-coupled patch (fp=0, eta2 < eta1)",
+      "scores": {
+        "C1_df_0p25_0p30": "PARTIAL",
+        "C2_below_wcyc_no_AC": "PASS",
+        "C3_eh_sym": "PASS",
+        "C4_onset_gt_4e12": "PASS",
+        "C5_no_bare_cav_peak": "PASS",
+        "C6_no_sharp_gap_UP2": "FAIL"
+      },
+      "verdict": "SUBOPTIMAL_VS_H2A",
+      "evidence": "LP2 lies ~0.08 THz lower at B=2.2 T and predicts an equal-amplitude unshifted UP2 peak at 1.54-1.66 THz inside the dark inter-polariton gap."
+    },
+    {
+      "id": "H5_density_inhomogeneity",
+      "name": "Two-density patch (additive work-function vs multiplicative cap inhomogeneity)",
+      "scores": {
+        "C1_df_0p25_0p30": "PARTIAL",
+        "C2_below_wcyc_no_AC": "PARTIAL",
+        "C3_eh_sym": "FAIL_ADDITIVE_PASS_MULT",
+        "C4_onset_gt_4e12": "PARTIAL",
+        "C5_no_bare_cav_peak": "PASS",
+        "C6_no_sharp_gap_UP2": "PARTIAL"
+      },
+      "verdict": "PARTIALLY_EXCLUDED",
+      "evidence": "Additive contact/Au doping dn violates e-h symmetry (V_BG=+7 vs -8 V). Multiplicative 45% density drop requires incoherent coupling and narrows df(B) across B_x; coherent coupling violates C2."
+    },
+    {
+      "id": "H6_bound_to_continuum_nonlocal",
+      "name": "Coherent bound-to-continuum nonlocal coupling (Rajabali 2021)",
+      "scores": {
+        "C1_df_0p25_0p30": "FAIL",
+        "C2_below_wcyc_no_AC": "FAIL",
+        "C3_eh_sym": "PASS",
+        "C4_onset_gt_4e12": "FAIL",
+        "C5_no_bare_cav_peak": "PASS",
+        "C6_no_sharp_gap_UP2": "PASS"
+      },
+      "verdict": "EXCLUDED",
+      "evidence": "Broadens UP and attenuates LP at small B (q_d*d_gap ~ 1); produces single smooth LP peak without satellite doublet at B_x."
+    },
+    {
+      "id": "H7_fine_splittings_CRI_and_2nd_cavity",
+      "name": "Dirac non-parabolicity, Zeeman, thermal, CRI (sigma_-), or 2nd bare cavity",
+      "scores": {
+        "C1_df_0p25_0p30": "FAIL",
+        "C2_below_wcyc_no_AC": "FAIL",
+        "C3_eh_sym": "PASS",
+        "C4_onset_gt_4e12": "FAIL",
+        "C5_no_bare_cav_peak": "FAIL_2ND_CAV",
+        "C6_no_sharp_gap_UP2": "PASS"
+      },
+      "verdict": "EXCLUDED",
+      "evidence": "Non-parabolicity=0.023 THz (~n^-1/2, wrong sign), Zeeman=0.073 THz, kBT/h=0.062 THz, CRI pole at -w_cyc, 2nd bare cavity contradicts Fig. S11."
+    }
+  ]
+}

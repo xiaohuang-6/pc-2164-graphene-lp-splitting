@@ -1,0 +1,233 @@
+{
+  "schema": "pc-2164-audit/1",
+  "checked_by_calculation_count": 15,
+  "flagged_count": 7,
+  "passed_count": 8,
+  "manual_reading_only_count": 6,
+  "checked_by_calculation": [
+    {
+      "id": "AUD-01a",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2605.27319v2",
+      "locator": "Main text p. 5 Eq. (2) + line 130 (with g_s=2)",
+      "printed_value": 2.6,
+      "computed_value": 3.5782730759072,
+      "rel_diff": 0.37626,
+      "rel_tol": 0.05,
+      "flagged": true,
+      "note": "Main text line 130 prints g_s (spin=2), giving B_x=3.58 T vs printed 2.6 T; SI Eq. (12) uses g_D=4."
+    },
+    {
+      "id": "AUD-01b",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2605.27319v2",
+      "locator": "SI p. 7-8 Eqs. (11)-(12) (with g_D=4)",
+      "printed_value": 2.6,
+      "computed_value": 2.53022115691123,
+      "rel_diff": 0.026838,
+      "rel_tol": 0.05,
+      "flagged": false,
+      "note": "SI Eq. (12) with g_D=4 gives B_x=2.530 T, consistent with printed ~2.6 T (within 2.7%)."
+    },
+    {
+      "id": "AUD-02",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2605.27319v2",
+      "locator": "Main text p. 7 Eq. (4) (Delta_w/w_cav vs w_UP/w_cav at eta=0.40)",
+      "printed_value": 1.2806248474865698,
+      "computed_value": 0.28062484748657,
+      "rel_diff": 0.78087,
+      "rel_tol": 0.05,
+      "flagged": true,
+      "note": "Eq. (4) writes Delta_omega/omega_cav = sqrt(4*eta^2+1), conflating w_UP(0)/w_cav (1.281) with the shift (w_UP(0)-w_cav)/w_cav (0.281)."
+    },
+    {
+      "id": "AUD-03a",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2605.27319v2",
+      "locator": "SI p. 26 Fig. S10 vs prose below Fig. S11 (sigma_BG)",
+      "printed_value": 1.5,
+      "computed_value": 0.0015,
+      "rel_diff": 0.999,
+      "rel_tol": 0.05,
+      "flagged": true,
+      "note": "Prose prints sigma_BG = 1.5 S/m vs Fig. S10 label 1.5e-3 S/m (1000x mismatch; physically corresponds to sheet conductance 1.5 mS, i.e. 667 Ohm/sq)."
+    },
+    {
+      "id": "AUD-03b",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2605.27319v2",
+      "locator": "SI p. 26 Fig. S10 vs Fig. S11 legend (sigma_BG)",
+      "printed_value": 0.0015,
+      "computed_value": 0.0013,
+      "rel_diff": 0.13333,
+      "rel_tol": 0.05,
+      "flagged": true,
+      "note": "Fig. S10 labels middle panel 1.5e-3 S/m while Fig. S11 legend labels it 1.3e-3 S/m (13.3% difference)."
+    },
+    {
+      "id": "AUD-04",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2605.27319v2",
+      "locator": "SI p. 3 (33 nm hBN + 140 nm Al2O3) vs SI p. 25 COMSOL d=190 nm",
+      "printed_value": 190.0,
+      "computed_value": 173.0,
+      "rel_diff": 0.089474,
+      "rel_tol": 0.05,
+      "flagged": true,
+      "note": "Sum of measured top hBN (33 nm) + Al2O3 (140 nm) is 173 nm vs COMSOL d=190 nm (8.9% / 17 nm difference)."
+    },
+    {
+      "id": "AUD-05a",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2605.27319v2",
+      "locator": "SI p. 23 Eq. (45) substituted with N_L vs Eq. (47)",
+      "printed_value": 0.4391971865287757,
+      "computed_value": 0.778456744569797,
+      "rel_diff": 0.77245,
+      "rel_tol": 0.01,
+      "flagged": true,
+      "note": "Printed Eq. (45) carries an extra factor of pi relative to Eq. (47), inflating eta by sqrt(pi)=1.772x (0.7785 vs 0.4392)."
+    },
+    {
+      "id": "AUD-05b",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:1111.3550v1",
+      "locator": "Eq. (14) vs 2605.27319v2 SI Eq. (47) at Fabry-Perot V_z",
+      "printed_value": 0.2797366681242712,
+      "computed_value": 0.279736668124271,
+      "rel_diff": 0.0,
+      "rel_tol": 1e-10,
+      "flagged": false,
+      "note": "Eq. (47) matches Hagenmuller & Ciuti Eq. (14) identically (exact alpha = e^2/(4*pi*eps0*hbar*c) factor)."
+    },
+    {
+      "id": "AUD-06a",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2605.27319v2",
+      "locator": "Main text p. 7 n_c at f_cav=1.3 THz, V_z=0.16 mm",
+      "printed_value": 11.6,
+      "computed_value": 11.8421603335191,
+      "rel_diff": 0.020876,
+      "rel_tol": 0.05,
+      "flagged": false,
+      "note": "Eq. (47) at eta_c=0.5 gives n_c = 11.84e12 cm^-2 (within 2.1% of printed 11.6e12 cm^-2)."
+    },
+    {
+      "id": "AUD-06b",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2605.27319v2",
+      "locator": "Main text p. 7 n_c scaled to f_cav=500 GHz",
+      "printed_value": 1.8,
+      "computed_value": 1.75179886590519,
+      "rel_diff": 0.026778,
+      "rel_tol": 0.05,
+      "flagged": false,
+      "note": "n_c scales as f_cav^2 (with V_z ~ 1/f_cav), giving 1.75e12 cm^-2 vs printed 1.8e12 cm^-2 (within 2.7%)."
+    },
+    {
+      "id": "AUD-07",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2605.27319v2",
+      "locator": "SI Fig. S7 capacitor fit (d_hBN=28.7 nm, V_CNP=-0.4595 V)",
+      "printed_value": 3.5,
+      "computed_value": 3.54315824096132,
+      "rel_diff": 0.012331,
+      "rel_tol": 0.05,
+      "flagged": false,
+      "note": "Implied mean static out-of-plane hBN permittivity across 5 Fig. S9 panels is 3.543 (matches standard eps_z~3.5)."
+    },
+    {
+      "id": "AUD-08",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:1207.6924v1",
+      "locator": "Eq. (14) diamagnetic-paramagnetic sum-rule identity g^2/(kappa*Omega_M)",
+      "printed_value": 1.0,
+      "computed_value": 1.0,
+      "rel_diff": 0.0,
+      "rel_tol": 1e-12,
+      "flagged": false,
+      "note": "Exact identity g^2 = kappa * Omega_M verified via (sqrt(M+1)+sqrt(M))*(sqrt(M+1)-sqrt(M))=1."
+    },
+    {
+      "id": "AUD-09",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2605.27319v2",
+      "locator": "SI Eq. (61) finite-temperature factor at T=3 K, f_cav=1.3 THz",
+      "printed_value": 1.0,
+      "computed_value": 1.00000000185836,
+      "rel_diff": 1.8584e-09,
+      "rel_tol": 1e-06,
+      "flagged": false,
+      "note": "hbar*w_cav/(2*k_B*T) = 10.398, so coth = 1 + 1.858e-9 (zero thermal shift of Dicke threshold)."
+    },
+    {
+      "id": "AUD-10",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2510.25443v2",
+      "locator": "Fig. 1c principal Bernstein peak B_c/2 at f=1.63 THz, n=2.84e12 cm^-2",
+      "printed_value": 1.0,
+      "computed_value": 1.00678642430433,
+      "rel_diff": 0.0067864,
+      "rel_tol": 0.05,
+      "flagged": false,
+      "note": "Exact Dirac B_c/2 = 1.007 T matches printed ~1 T peak; principal Bernstein mode lies at B_x/2, not B_x."
+    },
+    {
+      "id": "AUD-11",
+      "kind": "checked_by_calculation",
+      "source": "arXiv:2605.27319v2",
+      "locator": "SI p. 22 line 1297 (leading q*l_B power of nu-1 -> nu+2 transition)",
+      "printed_value": 2.0,
+      "computed_value": 3.0,
+      "rel_diff": 0.5,
+      "rel_tol": 0.01,
+      "flagged": true,
+      "note": "Prose states 'at least O(q^2 l_B^2)' for both nu+1 and nu+2; exact leading order of nu-1->nu+2 is (q*l_B)^3."
+    }
+  ],
+  "manual_reading_only": [
+    {
+      "id": "MAN-01",
+      "kind": "manual_reading_only",
+      "source": "arXiv:2605.27319v2",
+      "locator": "Main text p. 4 Fig. 2c inset & SI p. 16-17 Fig. S9",
+      "summary": "LP splitting appears symmetrically for electrons (V_BG=+6,+7,+8,+9 V; n=4.32,4.89,5.92,7.05e12) and holes (V_BG=-8 V; n=4.84e12) in both bare and zero-padded FT traces, with no avoided crossing between LP and satellite."
+    },
+    {
+      "id": "MAN-02",
+      "kind": "manual_reading_only",
+      "source": "arXiv:2605.27319v2",
+      "locator": "Main text p. 2 Fig. 1d & SI p. 10 Fig. S3a",
+      "summary": "H-shaped Au cSRR geometry (central gap ~6.03 um \u00d7 13.35 um, vertical slots ~3.1 um \u00d7 27.3 um) atop an irregular L-notched graphene polygon spanning the 29 um Cr/Pt back-gate strip."
+    },
+    {
+      "id": "MAN-03",
+      "kind": "manual_reading_only",
+      "source": "arXiv:2403.19745v1",
+      "locator": "Sec. 3 p. 4-6 (Kipp et al., Nature Physics 21, 1926, 2025)",
+      "summary": "Demonstrates ballistic monolayer graphene 2D plasmons in hBN/graphite self-cavities with Q ~ 5.7 +/- 0.1 and uncoupled Dirac scaling nu ~ n^(0.23+/-0.03) (vs ideal n^0.25), supporting finite-size standing-wave magnetoplasmons."
+    },
+    {
+      "id": "MAN-04",
+      "kind": "manual_reading_only",
+      "source": "arXiv:2101.08709v1",
+      "locator": "Eq. (2) & Fig. 3 (Rajabali et al., Nature Photonics 15, 690, 2021)",
+      "summary": "Bound-to-continuum nonlocal coupling in GaAs cSRRs (d_gap=4 um down to 250 nm at 500 GHz) produces UP broadening and low-B LP disappearance, not a sharp LP satellite doublet at B_x."
+    },
+    {
+      "id": "MAN-05",
+      "kind": "manual_reading_only",
+      "source": "arXiv:2405.12292v3",
+      "locator": "Sec. II.C & Sec. IV (Bacciconi et al., Phys. Rev. X 15, 021027, 2025)",
+      "summary": "Shows cavity electric-field gradients couple to quadrupolar excitations (graviton-polaritons in FQH Laughlin liquids); in single-particle IQH Dirac LLs, quadrupolar Delta|N|=2 transitions lie at 2*w_cyc, far from B_x LP."
+    },
+    {
+      "id": "MAN-06",
+      "kind": "manual_reading_only",
+      "source": "arXiv:1004.3396v4",
+      "locator": "Sec. III.B & Appendix A (Goerbig, Rev. Mod. Phys. 83, 1193, 2011)",
+      "summary": "Authoritative reference for Dirac LL density-operator form factors F_{n',n}(q_parallel) and upper-hybrid / linear magnetoplasmons in graphene."
+    }
+  ]
+}
