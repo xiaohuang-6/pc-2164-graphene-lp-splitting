@@ -1,5 +1,5 @@
 {
-  "schema": "pc-2164-theorems/1",
+  "schema": "pc-2164-theorems/2",
   "source_arxiv": "2605.27319v2",
   "library_versions": {
     "sympy": "1.14.0",
@@ -160,7 +160,8 @@
   "theorem_2_multipole_exclusion": {
     "large_N_quad_coeff_limit": "1/2 (gives |F2/F1| ~ (1/4)*q*R_c)",
     "large_N_oct_coeff_limit": "1/6 (gives |F3/F1| ~ (1/24)*(q*R_c)^2)",
-    "prose_deltaN3_scaling_flag": "SI p. 22 prose states 'at least O(q^2 l_B^2)'; exact scaling is O(q^2 l_B^2) for Delta|N|=2 and O(q^3 l_B^3) for Delta|N|=3",
+    "deltaN3_leading_power_q_lB": 3,
+    "deltaN3_source_consistency": "SI p. 23 (PDF p. 33, between Eqs. (38) and (39)) states higher-order form factors F_{n'n} are 'at least of order q_parallel^2 l_B^2'. Exact leading order is O(q_parallel^2 l_B^2) for Delta|N|=2 and O(q_parallel^3 l_B^3) for Delta|N|=3, satisfying that bound (former audit flag AUD-11 withdrawn).",
     "exact_ratios_by_N": [
       {
         "N": 2,
@@ -386,13 +387,18 @@
   },
   "theorem_5_resolvability_and_matrix": {
     "rayleigh_imp_exponent": "3/4",
-    "first_resolved_density_imp_1e12_cm2": 4.32,
+    "first_panel_resolved_imp_1e12_cm2": 4.32,
+    "continuous_onset_0p01_baseline_1e12_cm2": 3.66,
+    "continuous_onset_baseline_R_imp": 0.92403,
+    "onset_sensitivity_min_finite_1e12_cm2": 0.53,
+    "onset_sensitivity_max_finite_1e12_cm2": 8.04,
+    "onset_sensitivity_rows": 20,
     "atlas_rows": 11,
     "matrix_models": 8,
     "falsifiable_experiments": [
-      "1. In-plane polarizer rotation / circular polarization helicity: H2a finite-k magnetoplasmon has reduced helicity selectivity vs uniform CR (cf. Yahniuk et al. 2026) and shifts weight with H-slot orientation.",
-      "2. Tilted magnetic field (fixed B_perp, varying B_parallel): rules out Zeeman (scales with B_tot) vs orbital/plasmon modes (depend only on B_perp).",
-      "3. Resonator gap-width w_gap & flake-reshaping lithography: H2a predicts f_p ~ pi/w_gap (ideal gate) or resistive-gate scaling, shifting satellite blue-ward as w_gap shrinks, while H4/H5 stay fixed.",
+      "1. In-plane polarizer rotation / circular polarization helicity: the source-proposed finite-k magnetoplasmon hypothesis (tested by M5) predicts reduced helicity selectivity vs uniform CR (cf. Yahniuk et al. 2026) and shifts weight with H-slot orientation.",
+      "2. Tilted magnetic field (fixed B_perp, varying B_parallel): separates orbital/plasmon modes (B_perp only) from spin/Zeeman splittings (B_tot).",
+      "3. Resonator gap-width w_gap & flake-reshaping lithography: finite-k magnetoplasmons shift blue-ward as w_gap shrinks (ideal-gate f_p ~ pi/w_gap or resistive-gate scaling), while H4/H5 stay fixed.",
       "4. Back-gate sheet conductance G_BG swap (Cr/Pt vs thick graphite vs high-R gate): tests exact resistive-gate RC screening crossover L_rc = pi*sqrt(G_BG*d_b/(w*eps0*eps_z))."
     ]
   }

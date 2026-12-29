@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-verify.py — Strict self-contained verification & 26-test adversarial tamper
-suite for PC-2164 (arXiv:2605.27319v2).
+verify.py — Strict self-contained verification & 28-test adversarial tamper
+suite for PC-2164 (arXiv:2605.27319v2), revision 2.
 
 Refuses python3 -O / -OO (exit code 2).
 Usage:
@@ -52,9 +52,10 @@ def verify_core(repo_dir: Path) -> dict:
     mm = json.loads((data / "model_matrix.json").read_text(encoding="utf-8"))
     sm = json.loads((data / "sim_summary.json").read_text(encoding="utf-8"))
 
-    assert th["schema"] == "pc-2164-theorems/1", "bad theorems schema"
-    assert au["schema"] == "pc-2164-audit/1", "bad audit schema"
+    assert th["schema"] == "pc-2164-theorems/2", "bad theorems schema"
+    assert au["schema"] == "pc-2164-audit/2", "bad audit schema"
     assert sm["schema"] == "pc-2164-cpp17/1", "bad cpp17 schema"
+    assert mm["schema"] == "pc-2164-model-comparison/2", "bad model_matrix schema"
 
     # 1. Theorem 1 exact symbolic & interlacing invariants
     t1 = th["theorem_1_interlacing_and_collapse"]
@@ -93,6 +94,7 @@ def verify_core(repo_dir: Path) -> dict:
     # Monotonic convergence of c2/sqrt(N) -> 0.5 and c3/N -> 1/6
     assert abs(float(t2["exact_ratios_by_N"][-1]["c2_over_sqrtN"]) - 0.5) < 0.02
     assert abs(float(t2["exact_ratios_by_N"][-1]["c3_over_N"]) - 1.0 / 6.0) < 0.05
+    assert int(t2["deltaN3_leading_power_q_lB"]) == 3, "Delta|N|=3 leading power must be 3"
 
     # 3. Theorem 3 resistive-gate electrodynamics
     t3 = th["theorem_3_resistive_gate_electrodynamics"]
@@ -110,10 +112,38 @@ def verify_core(repo_dir: Path) -> dict:
         assert float(r["f_dg_THz"]) < float(r["f_sg_THz"]) < float(r["f_ung_THz"]), "screening ordering violated"
         assert float(r["f_rg_im_THz"]) <= 0.0, "resistive gate must be dissipative (Im <= 0)"
 
-    # 4. Theorem 5 resolvability & model matrix
+    # 4. Theorem 5 resolvability scaling, parameter-dependent onset sweep, & withdrawn scorecard
     t5 = th["theorem_5_resolvability_and_matrix"]
     assert t5["rayleigh_imp_exponent"] == "3/4"
-    assert float(t5["first_resolved_density_imp_1e12_cm2"]) == 4.32
+    assert float(t5["first_panel_resolved_imp_1e12_cm2"]) == 4.32
+    n_on_base = float(t5["continuous_onset_0p01_baseline_1e12_cm2"])
+    assert 3.0 < n_on_base < 4.32, f"unexpected continuous baseline onset {n_on_base}"
+    # Independently recompute baseline M5 peak count at n_on_base - 0.01 (1 peak) and n_on_base (>=2 peaks)
+    def _m5_pks_py(n12):
+        e_c = 1.602176634e-19
+        h_p = 6.62607015e-34
+        hb = h_p / (2.0 * math.pi)
+        c_l = 299792458.0
+        eps0 = 1.0 / (4.0 * math.pi * 1e-7 * c_l * c_l)
+        wc = 1.30
+        w_cav = 2.0 * math.pi * wc * 1e12
+        nu_x = math.sqrt(math.pi * n12 * 1e16 * 1e12 / (4.0 * w_cav * w_cav))
+        eta1 = (1.0 / w_cav) * math.sqrt(e_c * e_c * w_cav * 4.0 * nu_x / (4.0 * math.pi * hb * eps0 * 0.16e-3))
+        eta1_fit = eta1 * (0.40 / 0.4392)
+        eta2_fit = 0.35 * eta1_fit
+        fp_n = 0.50 * (n12 / 7.05) ** 0.25
+        w2 = math.sqrt(wc * wc + fp_n * fp_n)
+        gam = 0.25 * math.sqrt(1.97 / n12)
+        kap = 0.45
+        def _t(w, wm, g):
+            d = (w * w - wc * wc + 1j * w * kap) - (4.0 * g * g * (wc / wm) * w * w) / (w * w - wm * wm + 1j * w * gam)
+            return abs(w * kap / d) ** 2
+        ws = [0.40 + 0.001 * i for i in range(1901)]
+        ts = [0.70 * _t(w, wc, eta1_fit * wc) + 0.30 * _t(w, w2, eta2_fit * math.sqrt(wc * w2)) for w in ws]
+        return sum(1 for i in range(1, len(ws) - 1) if 0.55 <= ws[i] <= 1.45 and ts[i] > ts[i - 1] and ts[i] > ts[i + 1] and ts[i] > 0.04)
+    assert _m5_pks_py(round(n_on_base - 0.01, 2)) == 1, f"expected 1 peak below {n_on_base}"
+    assert _m5_pks_py(n_on_base) >= 2, f"expected >=2 peaks at {n_on_base}"
+
     with open(data / "resolvability_atlas.csv", newline="") as f:
         rrows = list(csv.DictReader(f))
     assert len(rrows) == t5["atlas_rows"] == 11
@@ -124,27 +154,17 @@ def verify_core(repo_dir: Path) -> dict:
             assert int(r["n_peaks_imp"]) == 1, f"unexpected split at low density n={n12}"
         else:
             assert int(r["n_peaks_imp"]) >= 2, f"missing split at high density n={n12}"
-    assert len(mm["models"]) == t5["matrix_models"] == 8
-    leaders = [m for m in mm["models"] if m["verdict"] == "LEADING_CANDIDATE"]
-    assert len(leaders) == 1 and leaders[0]["id"] == "H2a_incoherent_finite_k_mp"
-    assert all(v == "PASS" for v in leaders[0]["scores"].values())
 
-    # 5. Dynamic primary-source audit (zero hardcoded booleans, recompute every flag!)
-    entries = au["checked_by_calculation"]
-    assert len(entries) == au["checked_by_calculation_count"] == 15
-    assert len(au["manual_reading_only"]) == au["manual_reading_only_count"] == 6
-    re_flagged = 0
-    for e in entries:
-        assert e["kind"] == "checked_by_calculation"
-        rel = abs(float(e["computed_value"]) - float(e["printed_value"])) / max(abs(float(e["printed_value"])), 1e-30)
-        assert abs(rel - float(e["rel_diff"])) < 1e-3 * max(1.0, rel) + 1e-12, f"audit rel_diff tampered: {e['id']}"
-        expected_flag = rel > float(e["rel_tol"])
-        assert bool(e["flagged"]) == expected_flag, f"audit flag tampered: {e['id']}"
-        if expected_flag:
-            re_flagged += 1
-    assert re_flagged == au["flagged_count"] == 7, f"flagged_count mismatch: {re_flagged} vs {au['flagged_count']}"
-    assert (len(entries) - re_flagged) == au["passed_count"] == 8
-    # Ensure zero hardcoded 'verified'/'confirmed' keys anywhere in audit JSON
+    with open(data / "onset_sensitivity.csv", newline="") as f:
+        osrows = list(csv.DictReader(f))
+    assert len(osrows) == t5["onset_sensitivity_rows"] == 20
+    base_row = [r for r in osrows if r["case"] == "baseline"][0]
+    assert abs(float(base_row["n_onset_0p01_1e12_cm2"]) - n_on_base) < 1e-9, "baseline onset CSV mismatch"
+    fin_ons = [float(r["n_onset_0p01_1e12_cm2"]) for r in osrows if r["status"] == "resolved_le_10"]
+    assert abs(min(fin_ons) - float(t5["onset_sensitivity_min_finite_1e12_cm2"])) < 1e-9
+    assert abs(max(fin_ons) - float(t5["onset_sensitivity_max_finite_1e12_cm2"])) < 1e-9
+    assert max(fin_ons) - min(fin_ons) > 2.5, "onset sensitivity span unexpectedly narrow"
+
     def _collect_keys(obj):
         if isinstance(obj, dict):
             ks = set(obj.keys())
@@ -157,6 +177,37 @@ def verify_core(repo_dir: Path) -> dict:
                 ks |= _collect_keys(v)
             return ks
         return set()
+
+    assert mm["scoring_status"] == "WITHDRAWN_NO_DEPOSITED_PEAK_DATA"
+    assert len(mm["models"]) == t5["matrix_models"] == 8
+    mkeys = _collect_keys(mm)
+    assert "scores" not in mkeys, "hand-typed 'scores' key must be removed from model_matrix.json"
+    mm_raw = json.dumps(mm)
+    assert "LEADING_CANDIDATE" not in mm_raw, "obsolete LEADING_CANDIDATE verdict present"
+    for m_obj in mm["models"]:
+        assert m_obj.get("verdict") not in ("PASS", "FAIL", "6/6")
+    source_hits = [m for m in mm["models"] if m.get("proposed_in_source") is True]
+    assert {m["id"] for m in source_hits} == {"H1_quadrupole_dN2_Bernstein", "H2a_incoherent_finite_k_mp"}
+
+    # 5. Dynamic primary-source audit (AUD-11 withdrawn; zero hardcoded booleans, recompute every flag!)
+    entries = au["checked_by_calculation"]
+    assert len(entries) == au["checked_by_calculation_count"] == 14
+    assert len(au["manual_reading_only"]) == au["manual_reading_only_count"] == 6
+    assert len(au["withdrawn_flags"]) == au["withdrawn_count"] == 1
+    assert all(e["id"] != "AUD-11" for e in entries), "AUD-11 must be withdrawn from checked_by_calculation"
+    assert au["withdrawn_flags"][0]["id"] == "AUD-11"
+    re_flagged = 0
+    for e in entries:
+        assert e["kind"] == "checked_by_calculation"
+        rel = abs(float(e["computed_value"]) - float(e["printed_value"])) / max(abs(float(e["printed_value"])), 1e-30)
+        assert abs(rel - float(e["rel_diff"])) < 1e-3 * max(1.0, rel) + 1e-12, f"audit rel_diff tampered: {e['id']}"
+        expected_flag = rel > float(e["rel_tol"])
+        assert bool(e["flagged"]) == expected_flag, f"audit flag tampered: {e['id']}"
+        if expected_flag:
+            re_flagged += 1
+    assert re_flagged == au["flagged_count"] == 6, f"flagged_count mismatch: {re_flagged} vs {au['flagged_count']}"
+    assert (len(entries) - re_flagged) == au["passed_count"] == 8
+    # Ensure zero hardcoded 'verified'/'confirmed' keys anywhere in audit JSON
     akeys = _collect_keys(au)
     for k_bad in ("verified", "confirmed", "passed_hardcoded"):
         assert k_bad not in akeys, f"forbidden boolean key {k_bad}"
@@ -310,7 +361,7 @@ def mutate_csv(path: Path, row_idx: int, col: str, val: str):
 
 
 def run_tamper_suite() -> int:
-    """26 adversarial tamper tests; each must be REJECTED by verify_core or verify_manifest."""
+    """28 adversarial tamper tests; each must be REJECTED by verify_core or verify_manifest."""
     tests = []
 
     def add(name, kind, mut):
@@ -332,7 +383,7 @@ def run_tamper_suite() -> int:
     add("T11_ideal_gate_limit", "core", lambda d: mutate_json(d / "data/theorems.json", lambda j: j["theorem_3_resistive_gate_electrodynamics"].update({"ideal_gate_limit_residual": "q"})))
     add("T12_q_rc_residual", "core", lambda d: mutate_json(d / "data/theorems.json", lambda j: j["theorem_3_resistive_gate_electrodynamics"].update({"q_rc_formula_residual": "1"})))
     add("T13_screening_order_csv", "core", lambda d: mutate_csv(d / "data/plasmon_dispersion.csv", 0, "f_dg_THz", "99.9"))
-    add("T14_onset_density_tamper", "core", lambda d: mutate_json(d / "data/theorems.json", lambda j: j["theorem_5_resolvability_and_matrix"].update({"first_resolved_density_imp_1e12_cm2": 1.97})))
+    add("T14_onset_density_tamper", "core", lambda d: mutate_json(d / "data/theorems.json", lambda j: j["theorem_5_resolvability_and_matrix"].update({"continuous_onset_0p01_baseline_1e12_cm2": 4.32})))
     add("T15_model_leader_tamper", "core", lambda d: mutate_json(d / "data/model_matrix.json", lambda j: j["models"][0].update({"verdict": "LEADING_CANDIDATE"})))
     add("T16_atlas_peak_tamper", "core", lambda d: mutate_csv(d / "data/resolvability_atlas.csv", 0, "n_peaks_imp", "2"))
 
@@ -348,9 +399,11 @@ def run_tamper_suite() -> int:
     add("T23_crosscheck_T1_drift", "core", lambda d: mutate_json(d / "data/sim_summary.json", lambda j: j["crosscheck"].update({"nu_x_705": 99.0})))
     add("T24_crossover_J0_singlet", "core", lambda d: mutate_csv(d / "data/two_cavity_crossover.csv", 0, "n_lp_peaks", "1"))
 
-    # 25-26: Hygiene, trace & manifest SHA-256 tampers
+    # 25-28: Hygiene, trace, manifest SHA-256, withdrawn AUD-11 & hand-score tampers
     add("T25_leak_string_inserted", "core", lambda d: (d / "README.md").write_text((d / "README.md").read_text() + "\n/pscr" + "atch/sd/fake\n"))
     add("T26_manifest_sha256_tamper", "manifest", lambda d: (d / "proof.md").write_text((d / "proof.md").read_text() + "\n# tamper\n"))
+    add("T27_aud11_reinserted", "core", lambda d: mutate_json(d / "data/audit_report.json", lambda j: j["checked_by_calculation"].append({"id": "AUD-11", "kind": "checked_by_calculation", "printed_value": 2.0, "computed_value": 3.0, "rel_diff": 0.5, "rel_tol": 0.01, "flagged": True})))
+    add("T28_hand_score_reinserted", "core", lambda d: mutate_json(d / "data/model_matrix.json", lambda j: j["models"][1].update({"scores": {"C1": "PASS"}})))
 
     rejected = 0
     for name, kind, mut in tests:
@@ -369,7 +422,7 @@ def run_tamper_suite() -> int:
             if not failed:
                 raise RuntimeError(f"TAMPER TEST NOT REJECTED: {name}")
             rejected += 1
-    assert rejected == 26
+    assert rejected == 28
     return rejected
 
 
@@ -388,7 +441,7 @@ def main():
     print(f"TRACE_EVENTS={stats['trace_events']} PYC_COUNT={stats['pyc_count']} LEAK_HITS={stats['leak_hits']}")
     if args.run_tamper:
         rej = run_tamper_suite()
-        print(f"TAMPER_TESTS_REJECTED={rej}/26")
+        print(f"TAMPER_TESTS_REJECTED={rej}/28")
     print("VERIFY_PASS=True")
 
 

@@ -9,6 +9,7 @@ Outputs (written to argv[1], default ./data):
   - theorems.json
   - plasmon_dispersion.csv
   - resolvability_atlas.csv
+  - onset_sensitivity.csv
   - model_matrix.json
 """
 import csv
@@ -476,10 +477,21 @@ def prove_theorem_2():
     f2_exact_29 = Arb("0.5") * (f2deg_arb(27, 30 - 1, t_gap) + f2deg_arb(28, 30, t_gap))
     exact_ratio_29_gap = abs(f2_exact_29 / f1_exact_29)
 
+    # Confirm exact leading q_parallel*l_B power for Delta|N|=3 (nu=29: 28->31, 27->30)
+    f3_lead_29 = sp.series(sp.Rational(1, 2) * (F2deg(27, 30, t) + F2deg(28, 31, t)), t, 0, 4).removeO()
+    deg_f3_29 = int(sp.Poly(f3_lead_29, t).degree())
+    assert deg_f3_29 == 3, f"Expected Delta|N|=3 leading power 3, got {deg_f3_29}"
+
     return {
         "large_N_quad_coeff_limit": "1/2 (gives |F2/F1| ~ (1/4)*q*R_c)",
         "large_N_oct_coeff_limit": "1/6 (gives |F3/F1| ~ (1/24)*(q*R_c)^2)",
-        "prose_deltaN3_scaling_flag": "SI p. 22 prose states 'at least O(q^2 l_B^2)'; exact scaling is O(q^2 l_B^2) for Delta|N|=2 and O(q^3 l_B^3) for Delta|N|=3",
+        "deltaN3_leading_power_q_lB": deg_f3_29,
+        "deltaN3_source_consistency": (
+            "SI p. 23 (PDF p. 33, between Eqs. (38) and (39)) states higher-order form factors "
+            "F_{n'n} are 'at least of order q_parallel^2 l_B^2'. Exact leading order is O(q_parallel^2 l_B^2) "
+            "for Delta|N|=2 and O(q_parallel^3 l_B^3) for Delta|N|=3, satisfying that bound "
+            "(former audit flag AUD-11 withdrawn)."
+        ),
         "exact_ratios_by_N": exact_ratios,
         "R_c_resonant_nm": arb_bounds(R_c_res * Arb("1e9")),
         "R_c_invariance_max_rel_err": arb_str(max_rc_err, 6),
@@ -640,60 +652,70 @@ def count_peaks(ws, ts, lo=0.55, hi=1.45, thresh=0.04):
 
 
 def prove_theorem_5(out_dir: Path):
-    """Rayleigh resolvability onset law and 8-hypothesis × 6-constraint model matrix."""
+    """Rayleigh resolvability scaling law, parameter-dependent M5 onset sweep, and qualitative model comparison."""
     # Exact scaling exponents symbolically:
-    n_s, alpha_s = sp.symbols("n alpha", positive=True)
+    n_s = sp.Symbol("n", positive=True)
     # In Dirac graphene: eta ~ n^{1/4}, w_p(q) ~ n^{1/4}, gamma_imp ~ n^{-1/2}
     # Verify exact logarithmic derivative of Rayleigh ratio R_imp = df / gamma_imp ~ n^{3/4}
     R_imp = n_s**sp.Rational(1, 4) / n_s**(-sp.Rational(1, 2))
     assert sp.simplify(n_s * sp.diff(sp.log(R_imp), n_s)) == sp.Rational(3, 4)
 
-    # Exact resolvability atlas (CSV) across DENSITIES_ALL at B = B_x(n)
-    # Parameters matching Fig. S11 cavity linewidth kappa=0.45 THz, Eq. (47) Vz=0.16 mm
-    # Impurity-limited cyclotron linewidth gamma_cyc(n) = 0.25 * sqrt(1.97 / n_12) THz
-    # Incoherent magnetoplasmon: w_p(n) = 0.50 * (n/7.05)^(1/4) THz, eta2 = 0.35 * eta1, weight p=0.30
+    # Illustrative baseline M5 parameters (hand-set, NOT fitted to raw Fig. S9 peak tables):
+    # cavity linewidth kappa=0.45 THz (Fig. S11), Eq. (47) Vz=0.16 mm rescaled by 0.40/0.4392
+    # so eta1_fit(7.05)=0.40, impurity-limited gamma_cyc(n)=0.25*sqrt(1.97/n_12) THz,
+    # f_p(n)=0.50*(n/7.05)^(1/4) THz, eta2_fit=0.35*eta1_fit (0.140 at n=7.05; cf. 0.150 in
+    # spectra_models_n705.csv), incoherent channel weight p=0.30.
     ws = [0.40 + 0.001 * i for i in range(1901)]
     wc = 1.30
     kappa = 0.45
-    rows = []
-    first_resolved_imp = None
-    for n12 in DENSITIES_ALL:
+    eta1_eq47_705 = float((Arb(1) / W_CAV * arb_sqrt(
+        E_C * E_C * W_CAV * G_D
+        * arb_sqrt(arb_pi() * Arb("7.05e16") * V_F * V_F / (G_D * W_CAV * W_CAV))
+        / (Arb(4) * arb_pi() * HBAR * EPS0 * V_Z_M)
+    )).mid())
+
+    def eval_m5_at(n12, fp_ref=0.50, eta2_ratio=0.35, weight_p=0.30, gam_197=0.25):
         eta1_arb = Arb(1) / W_CAV * arb_sqrt(
             E_C * E_C * W_CAV * G_D
-            * arb_sqrt(arb_pi() * Arb(str(n12)) * Arb("1e16") * V_F * V_F / (G_D * W_CAV * W_CAV))
+            * arb_sqrt(arb_pi() * Arb(f"{n12:.4f}") * Arb("1e16") * V_F * V_F / (G_D * W_CAV * W_CAV))
             / (Arb(4) * arb_pi() * HBAR * EPS0 * V_Z_M)
         )
         eta1 = float(eta1_arb.mid())
-        # Slight rescaling factor 0.40/0.4392=0.9107 matches fitted eta=0.40 at n=7.05 (Fig. 2c)
         eta1_fit = eta1 * (0.40 / 0.4392)
-        eta2_fit = 0.35 * eta1_fit
-        fp_n = 0.50 * (n12 / 7.05) ** 0.25
+        eta2_fit = eta2_ratio * eta1_fit
+        fp_n = fp_ref * (n12 / 7.05) ** 0.25
         w2 = math.sqrt(wc * wc + fp_n * fp_n)
-        lp1, _ = hopfield_2mode_arb(Arb("1.30"), Arb("1.30"), Arb(str(eta1_fit)) * Arb("1.30"))
-        lp2, _ = hopfield_2mode_arb(Arb("1.30"), Arb(str(w2)), Arb(str(eta2_fit)) * arb_sqrt(Arb("1.30") * Arb(str(w2))))
-        df = float((lp2 - lp1).mid())
-        X_lp = 0.5 * (1.0 - eta1_fit / math.sqrt(1.0 + eta1_fit * eta1_fit))
-        gam_imp = 0.25 * math.sqrt(1.97 / n12)
-        gam_bal = 0.12
-        Gamma_LP_imp = X_lp * kappa + (1.0 - X_lp) * gam_imp
-        Gamma_LP_bal = X_lp * kappa + (1.0 - X_lp) * gam_bal
-        R_imp_val = df / Gamma_LP_imp
-        R_bal_val = df / Gamma_LP_bal
-        # Check actual peak count in T = 0.70*T1 + 0.30*T2
-        ts_imp = [
-            0.70 * T_cav_mp(w, wc, kappa, [(wc, eta1_fit * wc, gam_imp)])
-            + 0.30 * T_cav_mp(w, wc, kappa, [(w2, eta2_fit * math.sqrt(wc * w2), gam_imp)])
+        gam_imp = gam_197 * math.sqrt(1.97 / n12)
+        ts = [
+            (1.0 - weight_p) * T_cav_mp(w, wc, kappa, [(wc, eta1_fit * wc, gam_imp)])
+            + weight_p * T_cav_mp(w, wc, kappa, [(w2, eta2_fit * math.sqrt(wc * w2), gam_imp)])
             for w in ws
         ]
-        pks_imp = count_peaks(ws, ts_imp, 0.55, 1.45, 0.04)
+        pks = count_peaks(ws, ts, 0.55, 1.45, 0.04)
+        lp1, _ = hopfield_2mode_arb(Arb("1.30"), Arb("1.30"), Arb(f"{eta1_fit:.16g}") * Arb("1.30"))
+        lp2, _ = hopfield_2mode_arb(Arb("1.30"), Arb(f"{w2:.16g}"), Arb(f"{eta2_fit:.16g}") * arb_sqrt(Arb("1.30") * Arb(f"{w2:.16g}")))
+        df = float((lp2 - lp1).mid())
+        X_lp = 0.5 * (1.0 - eta1_fit / math.sqrt(1.0 + eta1_fit * eta1_fit))
+        Gamma_LP_imp = X_lp * kappa + (1.0 - X_lp) * gam_imp
+        return pks, df / Gamma_LP_imp, eta1, eta1_fit, eta2_fit, fp_n, lp1, lp2, df, X_lp, gam_imp, Gamma_LP_imp
+
+    # 1. Discrete experimental panel atlas (DENSITIES_ALL only)
+    rows = []
+    first_panel_resolved_imp = None
+    for n12 in DENSITIES_ALL:
+        pks_imp, R_imp_val, eta1, eta1_fit, eta2_fit, fp_n, lp1, lp2, df, X_lp, gam_imp, Gamma_LP_imp = eval_m5_at(n12)
+        w2 = math.sqrt(wc * wc + fp_n * fp_n)
+        gam_bal = 0.12
+        Gamma_LP_bal = X_lp * kappa + (1.0 - X_lp) * gam_bal
+        R_bal_val = df / Gamma_LP_bal
         ts_bal = [
             0.70 * T_cav_mp(w, wc, kappa, [(wc, eta1_fit * wc, gam_bal)])
             + 0.30 * T_cav_mp(w, wc, kappa, [(w2, eta2_fit * math.sqrt(wc * w2), gam_bal)])
             for w in ws
         ]
         pks_bal = count_peaks(ws, ts_bal, 0.55, 1.45, 0.04)
-        if first_resolved_imp is None and len(pks_imp) >= 2:
-            first_resolved_imp = n12
+        if first_panel_resolved_imp is None and len(pks_imp) >= 2:
+            first_panel_resolved_imp = n12
         rows.append({
             "n_1e12_cm2": f"{n12:.2f}",
             "eta1_eq47": f"{eta1:.5f}",
@@ -712,79 +734,204 @@ def prove_theorem_5(out_dir: Path):
             "n_peaks_bal": len(pks_bal),
         })
 
-    assert first_resolved_imp == 4.32, f"Expected onset at 4.32e12, got {first_resolved_imp}"
+    assert first_panel_resolved_imp == 4.32, f"Expected first measured panel with 2 peaks to be 4.32, got {first_panel_resolved_imp}"
 
     with open(out_dir / "resolvability_atlas.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
 
-    # 8-hypothesis × 6-constraint quantitative evaluation matrix
-    # Constraints:
-    # C1: Blue-shifted satellite df ~ 0.20-0.32 THz near B_x (n=7.05)
-    # C2: No avoided crossing with main LP & lies strictly below w_cyc(B) near/above B_x
-    # C3: Electron-hole symmetry (n=4.89, +7V vs n=4.84, -8V)
-    # C4: Resolvability onset |n| > 4e12 cm^-2
-    # C5: Absent in bare cavity (n=0, B=6 T) and low density
-    # C6: No sharp unshifted UP2 peak in 1.50-1.60 THz dark gap
+    # 2. Continuous 0.01e12 cm^-2 onset sweep and parameter-sensitivity table
+    #    Fast bracket (step 0.10 from 0.50 to 10.00) + exhaustive 0.01 refinement inside bracket.
+    def find_onset_0p01(fp_ref=0.50, eta2_ratio=0.35, weight_p=0.30, gam_197=0.25, n_lo=0.50, n_hi=10.00):
+        # First scan coarse step 0.10
+        bracket_hi = None
+        for idx in range(int(round((n_hi - n_lo) / 0.10)) + 1):
+            n_try = round(n_lo + 0.10 * idx, 2)
+            pks, r_val, *_ = eval_m5_at(n_try, fp_ref, eta2_ratio, weight_p, gam_197)
+            if len(pks) >= 2:
+                bracket_hi = n_try
+                break
+        if bracket_hi is None:
+            return None, None
+        scan_start = max(n_lo, round(bracket_hi - 0.10, 2))
+        for j in range(int(round((bracket_hi - scan_start) / 0.01)) + 1):
+            n_try = round(scan_start + 0.01 * j, 2)
+            pks, r_val, *_ = eval_m5_at(n_try, fp_ref, eta2_ratio, weight_p, gam_197)
+            if len(pks) >= 2:
+                return n_try, r_val
+        return bracket_hi, None
+
+    # Confirm baseline onset via exhaustive 0.01 sweep on [3.00, 4.40] as extra guard
+    baseline_onset, baseline_R = find_onset_0p01(0.50, 0.35, 0.30, 0.25)
+    assert baseline_onset is not None, "Baseline M5 onset not found in [0.50, 10.00]"
+    pks_below, *_ = eval_m5_at(round(baseline_onset - 0.01, 2))
+    pks_at, *_ = eval_m5_at(baseline_onset)
+    assert len(pks_below) == 1 and len(pks_at) >= 2, "Baseline 0.01 onset bracket check failed"
+
+    sensitivity_specs = [
+        ("baseline", 0.50, 0.35, 0.30, 0.25),
+        ("ratio_0p20", 0.50, 0.20, 0.30, 0.25),
+        ("ratio_0p25", 0.50, 0.25, 0.30, 0.25),
+        ("ratio_0p30", 0.50, 0.30, 0.30, 0.25),
+        ("ratio_0p40", 0.50, 0.40, 0.30, 0.25),
+        ("ratio_0p45", 0.50, 0.45, 0.30, 0.25),
+        ("ratio_0p50", 0.50, 0.50, 0.30, 0.25),
+        ("weight_0p15", 0.50, 0.35, 0.15, 0.25),
+        ("weight_0p20", 0.50, 0.35, 0.20, 0.25),
+        ("weight_0p25", 0.50, 0.35, 0.25, 0.25),
+        ("weight_0p35", 0.50, 0.35, 0.35, 0.25),
+        ("weight_0p40", 0.50, 0.35, 0.40, 0.25),
+        ("weight_0p50", 0.50, 0.35, 0.50, 0.25),
+        ("fp_0p35", 0.35, 0.35, 0.30, 0.25),
+        ("fp_0p40", 0.40, 0.35, 0.30, 0.25),
+        ("fp_0p60", 0.60, 0.35, 0.30, 0.25),
+        ("fp_0p70", 0.70, 0.35, 0.30, 0.25),
+        ("gam197_0p20", 0.50, 0.35, 0.30, 0.20),
+        ("gam197_0p30", 0.50, 0.35, 0.30, 0.30),
+        ("cpp17_spectra_params", 0.50, 0.375, 0.30, 0.25),
+    ]
+    sens_rows = []
+    finite_onsets = []
+    for label, fp_r, rat, wp, g197 in sensitivity_specs:
+        n_on, r_on = find_onset_0p01(fp_r, rat, wp, g197)
+        if n_on is not None:
+            finite_onsets.append(n_on)
+            first_pan = next((p for p in DENSITIES_ALL if p >= n_on), None)
+            sens_rows.append({
+                "case": label,
+                "fp_ref_THz": f"{fp_r:.2f}",
+                "eta2_over_eta1": f"{rat:.3f}",
+                "weight_p": f"{wp:.2f}",
+                "gam_197_THz": f"{g197:.2f}",
+                "n_onset_0p01_1e12_cm2": f"{n_on:.2f}",
+                "first_panel_ge_onset_1e12_cm2": f"{first_pan:.2f}" if first_pan is not None else ">7.05",
+                "R_imp_at_onset": f"{r_on:.5f}",
+                "status": "resolved_le_10",
+            })
+        else:
+            sens_rows.append({
+                "case": label,
+                "fp_ref_THz": f"{fp_r:.2f}",
+                "eta2_over_eta1": f"{rat:.3f}",
+                "weight_p": f"{wp:.2f}",
+                "gam_197_THz": f"{g197:.2f}",
+                "n_onset_0p01_1e12_cm2": ">10.00",
+                "first_panel_ge_onset_1e12_cm2": ">7.05",
+                "R_imp_at_onset": "NA",
+                "status": "not_resolved_le_10",
+            })
+
+    with open(out_dir / "onset_sensitivity.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(sens_rows[0].keys()))
+        w.writeheader()
+        w.writerows(sens_rows)
+
+    # 3. Qualitative mechanism comparison (hand-typed PASS/FAIL 6/6 scorecard WITHDRAWN)
+    #    No raw Fig. S9 peak-position table is deposited by the card source, and M5 uses
+    #    illustrative hand-set parameters (f_p, eta2/eta1, weight p, gamma_imp).
     matrix = {
-        "constraints": ["C1_df_0p25_0p30", "C2_below_wcyc_no_AC", "C3_eh_sym", "C4_onset_gt_4e12", "C5_no_bare_cav_peak", "C6_no_sharp_gap_UP2"],
+        "schema": "pc-2164-model-comparison/2",
+        "scoring_status": "WITHDRAWN_NO_DEPOSITED_PEAK_DATA",
+        "source_attribution": (
+            "The card source (arXiv:2605.27319v2, main text p. 4 at Fig. 2c and SI pp. 16-17 "
+            "accompanying Fig. S9) already proposes separate, non-coherently overlapping plasmon "
+            "modes of the asymmetric flake at different momenta (with Delta N = +/-2 transitions "
+            "noted as another possibility). Our M5 analysis tests that source-proposed hypothesis "
+            "rather than introducing a new candidate."
+        ),
+        "parameter_disclosure": (
+            "Quantitative PASS/FAIL scores and the previous 6/6 tally have been dropped because "
+            "no deposited Fig. S9 peak-position dataset exists and the M5 illustrative parameters "
+            "are hand-set: f_p(7.05)=0.50 THz, weight p=0.30, gamma_imp(1.97)=0.25 THz (0.132 THz "
+            "at n=7.05), kappa=0.45 THz, eta1_fit(7.05)=0.40 (Eq. 47 gives 0.4392), and "
+            "eta2/eta1=0.35 in resolvability_atlas.csv (0.375, i.e. eta2=0.15, in spectra_models_n705.csv)."
+        ),
         "models": [
             {
                 "id": "H1_quadrupole_dN2_Bernstein",
-                "name": "Higher-multipole Delta|N|=2 LL transitions / Bernstein modes",
-                "scores": {"C1_df_0p25_0p30": "FAIL", "C2_below_wcyc_no_AC": "FAIL", "C3_eh_sym": "PASS", "C4_onset_gt_4e12": "FAIL", "C5_no_bare_cav_peak": "PASS", "C6_no_sharp_gap_UP2": "PASS"},
-                "verdict": "EXCLUDED",
-                "evidence": "2*w_cyc(B_x)=2.60 THz (crosses at B_x/2=1.27 T); |F2/F1|^2 = (q*R_c/4)^2 ~ 3.7e-4 at gap center; LP shift < 1e-3 THz even at inflated eta_q=0.05.",
+                "name": "Higher-multipole Delta|N|=2 LL transitions / Bernstein modes (secondary possibility noted in SI p. 17)",
+                "proposed_in_source": True,
+                "verdict": "EXCLUDED_BY_THEOREM_2",
+                "evidence": (
+                    "2*w_cyc(B_x)=2.60 THz (crosses w_cav at B_x/2=1.265 T, consistent with arXiv:2510.25443v2); "
+                    "|F2/F1|^2 = (q_gap*R_c/4)^2 = 2.543e-4 at w_gap=6.03 um (3.698e-4 at 5.0 um); "
+                    "3-mode Hopfield LP shift is 1.27e-5 THz (3.90e-4 THz even at inflated eta_q=0.05)."
+                ),
             },
             {
                 "id": "H2a_incoherent_finite_k_mp",
-                "name": "Incoherent / weakly-coupled 2-channel finite-k magnetoplasmon + CR",
-                "scores": {"C1_df_0p25_0p30": "PASS", "C2_below_wcyc_no_AC": "PASS", "C3_eh_sym": "PASS", "C4_onset_gt_4e12": "PASS", "C5_no_bare_cav_peak": "PASS", "C6_no_sharp_gap_UP2": "PASS"},
-                "verdict": "LEADING_CANDIDATE",
-                "evidence": "LP2 matches Fig. S9 (1.06-1.15 THz across B=2.2-2.8 T) strictly below w_cyc; UP2 suppressed & blue-shifted by fp~0.5 THz; Rayleigh onset hits n=4.32e12 for gam~n^-1/2.",
+                "name": "Non-coherently overlapping finite-k plasmon + CR (source-proposed mechanism tested by M5)",
+                "proposed_in_source": True,
+                "verdict": "SOURCE_PROPOSED_HYPOTHESIS_CONSISTENT_ILLUSTRATIVE_PARAMS",
+                "evidence": (
+                    "At illustrative hand-set parameters (spectra_models_n705.csv: f_p=0.50 THz, eta2=0.15, p=0.30, "
+                    "gam=0.132 THz), M5 remains split strictly below f_cyc(B) across B=2.2-2.8 T (0.787/1.055, "
+                    "0.875/1.129, 0.938/1.141 THz vs f_cyc=1.130, 1.300, 1.439 THz), but UP2 is only partially "
+                    "suppressed and the doublet onset is strongly parameter dependent (see data/onset_sensitivity.csv)."
+                ),
             },
             {
                 "id": "H2b_coherent_1cav_M_mp",
-                "name": "Coherent single-cavity + M-mode bulk magnetoplasmon Hopfield",
-                "scores": {"C1_df_0p25_0p30": "FAIL", "C2_below_wcyc_no_AC": "FAIL", "C3_eh_sym": "PASS", "C4_onset_gt_4e12": "FAIL", "C5_no_bare_cav_peak": "PASS", "C6_no_sharp_gap_UP2": "PASS"},
+                "name": "Coherent single-cavity + M-mode bulk magnetoplasmon Hopfield (M2)",
+                "proposed_in_source": False,
                 "verdict": "EXCLUDED_BY_THEOREM_1A",
-                "evidence": "Cauchy interlacing forces MP > w_cyc(B) (1.38-1.56 THz at B=2.53-2.90 T) and dissipative T(w) shows zero second peak in [0.55, 1.45] THz.",
+                "evidence": (
+                    "Cauchy interlacing (Theorem 1a) forces every higher pole Omega_1 > w_cyc(B) "
+                    "(1.38-1.56 THz at B=2.53-2.90 T), and dissipative M2 yields 1 LP peak across B=1.8-3.0 T."
+                ),
             },
             {
                 "id": "H3_degenerate_spatial_patches_1cav",
                 "name": "Equal-density spatial patches coupled coherently to 1 cavity mode",
-                "scores": {"C1_df_0p25_0p30": "FAIL", "C2_below_wcyc_no_AC": "FAIL", "C3_eh_sym": "PASS", "C4_onset_gt_4e12": "FAIL", "C5_no_bare_cav_peak": "PASS", "C6_no_sharp_gap_UP2": "PASS"},
+                "proposed_in_source": False,
                 "verdict": "EXCLUDED_BY_THEOREM_1B",
-                "evidence": "Exact orthogonal rotation collapses K degenerate patches into 1 bright mode (g_eff=sqrt(sum g_j^2)) and K-1 dark modes: zero splitting.",
+                "evidence": (
+                    "Exact orthogonal rotation collapses K degenerate patches into 1 bright mode "
+                    "(g_eff=sqrt(sum g_j^2)) and K-1 dark modes: zero splitting."
+                ),
             },
             {
                 "id": "H4_incoherent_weaker_coupling_fp0",
-                "name": "Incoherent weaker-coupled patch (fp=0, eta2 < eta1)",
-                "scores": {"C1_df_0p25_0p30": "PARTIAL", "C2_below_wcyc_no_AC": "PASS", "C3_eh_sym": "PASS", "C4_onset_gt_4e12": "PASS", "C5_no_bare_cav_peak": "PASS", "C6_no_sharp_gap_UP2": "FAIL"},
-                "verdict": "SUBOPTIMAL_VS_H2A",
-                "evidence": "LP2 lies ~0.08 THz lower at B=2.2 T and predicts an equal-amplitude unshifted UP2 peak at 1.54-1.66 THz inside the dark inter-polariton gap.",
+                "name": "Incoherent weaker-coupled patch (fp=0, eta2 < eta1; M6)",
+                "proposed_in_source": False,
+                "verdict": "QUALITATIVELY_DISFAVORED_AT_ILLUSTRATIVE_PARAMS",
+                "evidence": (
+                    "At M6 illustrative parameters (eta2=0.15, p=0.30), collapses to 1 peak by B=2.6 T "
+                    "and leaves an unshifted UP2 peak inside the inter-polariton gap."
+                ),
             },
             {
                 "id": "H5_density_inhomogeneity",
-                "name": "Two-density patch (additive work-function vs multiplicative cap inhomogeneity)",
-                "scores": {"C1_df_0p25_0p30": "PARTIAL", "C2_below_wcyc_no_AC": "PARTIAL", "C3_eh_sym": "FAIL_ADDITIVE_PASS_MULT", "C4_onset_gt_4e12": "PARTIAL", "C5_no_bare_cav_peak": "PASS", "C6_no_sharp_gap_UP2": "PARTIAL"},
+                "name": "Two-density patch (additive work-function vs multiplicative cap inhomogeneity; M7c/M7i)",
+                "proposed_in_source": False,
                 "verdict": "PARTIALLY_EXCLUDED",
-                "evidence": "Additive contact/Au doping dn violates e-h symmetry (V_BG=+7 vs -8 V). Multiplicative 45% density drop requires incoherent coupling and narrows df(B) across B_x; coherent coupling violates C2.",
+                "evidence": (
+                    "Additive contact/Au doping dn breaks electron-hole symmetry (cf. Fig. S9 V_BG=+7 V vs -8 V). "
+                    "Coherent M7c places its secondary peak at 1.416 THz > f_cyc at B=2.53 T; multiplicative "
+                    "incoherent M7i collapses to 1 peak by B=2.6 T at the illustrative 0.55*n parameters."
+                ),
             },
             {
                 "id": "H6_bound_to_continuum_nonlocal",
-                "name": "Coherent bound-to-continuum nonlocal coupling (Rajabali 2021)",
-                "scores": {"C1_df_0p25_0p30": "FAIL", "C2_below_wcyc_no_AC": "FAIL", "C3_eh_sym": "PASS", "C4_onset_gt_4e12": "FAIL", "C5_no_bare_cav_peak": "PASS", "C6_no_sharp_gap_UP2": "PASS"},
-                "verdict": "EXCLUDED",
-                "evidence": "Broadens UP and attenuates LP at small B (q_d*d_gap ~ 1); produces single smooth LP peak without satellite doublet at B_x.",
+                "name": "Coherent bound-to-continuum nonlocal coupling (Rajabali 2021; M4)",
+                "proposed_in_source": False,
+                "verdict": "EXCLUDED_BY_SPECTRA_AND_THEOREM_1A",
+                "evidence": (
+                    "Broadens UP and attenuates LP at small B (q_d*d_gap ~ 1); M4 yields 1 LP peak "
+                    "across B=1.8-3.0 T without a satellite doublet."
+                ),
             },
             {
                 "id": "H7_fine_splittings_CRI_and_2nd_cavity",
                 "name": "Dirac non-parabolicity, Zeeman, thermal, CRI (sigma_-), or 2nd bare cavity",
-                "scores": {"C1_df_0p25_0p30": "FAIL", "C2_below_wcyc_no_AC": "FAIL", "C3_eh_sym": "PASS", "C4_onset_gt_4e12": "FAIL", "C5_no_bare_cav_peak": "FAIL_2ND_CAV", "C6_no_sharp_gap_UP2": "PASS"},
-                "verdict": "EXCLUDED",
-                "evidence": "Non-parabolicity=0.023 THz (~n^-1/2, wrong sign), Zeeman=0.073 THz, kBT/h=0.062 THz, CRI pole at -w_cyc, 2nd bare cavity contradicts Fig. S11.",
+                "proposed_in_source": False,
+                "verdict": "EXCLUDED_BY_THEOREMS_1_AND_2",
+                "evidence": (
+                    "At n=7.05e12 cm^-2 (B_x=2.530 T): adjacent-LL non-parabolicity=0.0222 THz (~n^-1/2, "
+                    "opposite to high-density onset), bare Zeeman (g=2)=0.0708 THz, k_B T/h (3 K)=0.0625 THz, "
+                    "CRI pole at -w_cyc, and 2nd bare cavity contradicts Fig. S11."
+                ),
             },
         ],
     }
@@ -794,13 +941,18 @@ def prove_theorem_5(out_dir: Path):
 
     return {
         "rayleigh_imp_exponent": "3/4",
-        "first_resolved_density_imp_1e12_cm2": first_resolved_imp,
+        "first_panel_resolved_imp_1e12_cm2": first_panel_resolved_imp,
+        "continuous_onset_0p01_baseline_1e12_cm2": baseline_onset,
+        "continuous_onset_baseline_R_imp": round(baseline_R, 5),
+        "onset_sensitivity_min_finite_1e12_cm2": min(finite_onsets),
+        "onset_sensitivity_max_finite_1e12_cm2": max(finite_onsets),
+        "onset_sensitivity_rows": len(sens_rows),
         "atlas_rows": len(rows),
         "matrix_models": len(matrix["models"]),
         "falsifiable_experiments": [
-            "1. In-plane polarizer rotation / circular polarization helicity: H2a finite-k magnetoplasmon has reduced helicity selectivity vs uniform CR (cf. Yahniuk et al. 2026) and shifts weight with H-slot orientation.",
-            "2. Tilted magnetic field (fixed B_perp, varying B_parallel): rules out Zeeman (scales with B_tot) vs orbital/plasmon modes (depend only on B_perp).",
-            "3. Resonator gap-width w_gap & flake-reshaping lithography: H2a predicts f_p ~ pi/w_gap (ideal gate) or resistive-gate scaling, shifting satellite blue-ward as w_gap shrinks, while H4/H5 stay fixed.",
+            "1. In-plane polarizer rotation / circular polarization helicity: the source-proposed finite-k magnetoplasmon hypothesis (tested by M5) predicts reduced helicity selectivity vs uniform CR (cf. Yahniuk et al. 2026) and shifts weight with H-slot orientation.",
+            "2. Tilted magnetic field (fixed B_perp, varying B_parallel): separates orbital/plasmon modes (B_perp only) from spin/Zeeman splittings (B_tot).",
+            "3. Resonator gap-width w_gap & flake-reshaping lithography: finite-k magnetoplasmons shift blue-ward as w_gap shrinks (ideal-gate f_p ~ pi/w_gap or resistive-gate scaling), while H4/H5 stay fixed.",
             "4. Back-gate sheet conductance G_BG swap (Cr/Pt vs thick graphite vs high-R gate): tests exact resistive-gate RC screening crossover L_rc = pi*sqrt(G_BG*d_b/(w*eps0*eps_z)).",
         ],
     }
@@ -814,7 +966,7 @@ def main():
     t3 = prove_theorem_3(out_dir)
     t5 = prove_theorem_5(out_dir)
     payload = {
-        "schema": "pc-2164-theorems/1",
+        "schema": "pc-2164-theorems/2",
         "source_arxiv": "2605.27319v2",
         "library_versions": {
             "sympy": sp.__version__,
@@ -829,7 +981,12 @@ def main():
     }
     with open(out_dir / "theorems.json", "w") as f:
         json.dump(payload, f, indent=2)
-    print(f"PROVE_THEOREMS_OK first_resolved={t5['first_resolved_density_imp_1e12_cm2']} R_c_nm={t2['R_c_resonant_nm']['mid']}")
+    print(
+        f"PROVE_THEOREMS_OK panel_first={t5['first_panel_resolved_imp_1e12_cm2']} "
+        f"cont_onset_0p01={t5['continuous_onset_0p01_baseline_1e12_cm2']} "
+        f"sens_range=[{t5['onset_sensitivity_min_finite_1e12_cm2']},{t5['onset_sensitivity_max_finite_1e12_cm2']}] "
+        f"R_c_nm={t2['R_c_resonant_nm']['mid']}"
+    )
 
 
 if __name__ == "__main__":

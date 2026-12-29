@@ -1,8 +1,9 @@
 {
-  "schema": "pc-2164-audit/1",
-  "checked_by_calculation_count": 15,
-  "flagged_count": 7,
+  "schema": "pc-2164-audit/2",
+  "checked_by_calculation_count": 14,
+  "flagged_count": 6,
   "passed_count": 8,
+  "withdrawn_count": 1,
   "manual_reading_only_count": 6,
   "checked_by_calculation": [
     {
@@ -172,18 +173,14 @@
       "rel_tol": 0.05,
       "flagged": false,
       "note": "Exact Dirac B_c/2 = 1.007 T matches printed ~1 T peak; principal Bernstein mode lies at B_x/2, not B_x."
-    },
+    }
+  ],
+  "withdrawn_flags": [
     {
       "id": "AUD-11",
-      "kind": "checked_by_calculation",
       "source": "arXiv:2605.27319v2",
-      "locator": "SI p. 22 line 1297 (leading q*l_B power of nu-1 -> nu+2 transition)",
-      "printed_value": 2.0,
-      "computed_value": 3.0,
-      "rel_diff": 0.5,
-      "rel_tol": 0.01,
-      "flagged": true,
-      "note": "Prose states 'at least O(q^2 l_B^2)' for both nu+1 and nu+2; exact leading order of nu-1->nu+2 is (q*l_B)^3."
+      "locator": "SI p. 23 (PDF p. 33), prose between Eqs. (38) and (39)",
+      "reason": "Withdrawn upon review: the SI states that higher-order form factors F_{n'n} (e.g., nu-1 -> nu+1, nu+2) are 'at least of order q_parallel^2 l_B^2'. The exact leading order (q_parallel*l_B)^3 for Delta|N|=3 satisfies this lower-order bound, so this is not a discrepancy in the source."
     }
   ],
   "manual_reading_only": [
@@ -192,7 +189,7 @@
       "kind": "manual_reading_only",
       "source": "arXiv:2605.27319v2",
       "locator": "Main text p. 4 Fig. 2c inset & SI p. 16-17 Fig. S9",
-      "summary": "LP splitting appears symmetrically for electrons (V_BG=+6,+7,+8,+9 V; n=4.32,4.89,5.92,7.05e12) and holes (V_BG=-8 V; n=4.84e12) in both bare and zero-padded FT traces, with no avoided crossing between LP and satellite."
+      "summary": "LP splitting appears symmetrically for electrons (V_BG=+6,+7,+8,+9 V; n=4.32,4.89,5.92,7.05e12) and holes (V_BG=-8 V; n=4.84e12) in both bare and zero-padded FT traces, with no avoided crossing. Crucially, the card source itself already proposes separate, non-coherently overlapping plasmon modes of the asymmetric flake at different momenta (and notes N -> N +/- 2 transitions as another possibility) and states: 'Further discussion of the origin of the splitting is beyond the scope of this work.'"
     },
     {
       "id": "MAN-02",

@@ -205,18 +205,23 @@ def run_audit(out_dir: Path):
         "Exact Dirac B_c/2 = 1.007 T matches printed ~1 T peak; principal Bernstein mode lies at B_x/2, not B_x."
     ))
 
-    # AUD-11: SI p. 22 prose check on Delta|N|=3 transition scaling order
-    t_s = sp.Symbol("t", positive=True)
-    def f2d(a, b):
-        m = abs(b - a); lo = min(a, b); hi = max(a, b)
-        return sp.sqrt(sp.Rational(1, 1) * sp.factorial(lo) / sp.factorial(hi)) * (t_s**m) * sp.assoc_laguerre(lo, m, t_s**2)
-    f3_lead = sp.series(sp.Rational(1, 2) * (f2d(27, 30) + f2d(28, 31)), t_s, 0, 4).removeO()
-    deg_f3 = sp.Poly(f3_lead, t_s).degree()
-    entries.append(check_entry(
-        "AUD-11", "arXiv:2605.27319v2", "SI p. 22 line 1297 (leading q*l_B power of nu-1 -> nu+2 transition)",
-        2.0, float(deg_f3), 0.01,
-        "Prose states 'at least O(q^2 l_B^2)' for both nu+1 and nu+2; exact leading order of nu-1->nu+2 is (q*l_B)^3."
-    ))
+    # NOTE: Former flag AUD-11 (SI p. 23, PDF p. 33, between Eqs. (38) and (39)) has been
+    # WITHDRAWN upon review: the source states that higher-order form factors F_{n'n} (e.g.
+    # nu-1 -> nu+1, nu+2) are "at least of order q_parallel^2 l_B^2", which a leading
+    # O(q_parallel^3 l_B^3) term for Delta|N|=3 satisfies. It is not a source discrepancy.
+    withdrawn_flags = [
+        {
+            "id": "AUD-11",
+            "source": "arXiv:2605.27319v2",
+            "locator": "SI p. 23 (PDF p. 33), prose between Eqs. (38) and (39)",
+            "reason": (
+                "Withdrawn upon review: the SI states that higher-order form factors F_{n'n} "
+                "(e.g., nu-1 -> nu+1, nu+2) are 'at least of order q_parallel^2 l_B^2'. "
+                "The exact leading order (q_parallel*l_B)^3 for Delta|N|=3 satisfies this "
+                "lower-order bound, so this is not a discrepancy in the source."
+            ),
+        }
+    ]
 
     # Manual reading only records (strictly separated, zero fabricated booleans)
     manual_entries = [
@@ -225,7 +230,7 @@ def run_audit(out_dir: Path):
             "kind": "manual_reading_only",
             "source": "arXiv:2605.27319v2",
             "locator": "Main text p. 4 Fig. 2c inset & SI p. 16-17 Fig. S9",
-            "summary": "LP splitting appears symmetrically for electrons (V_BG=+6,+7,+8,+9 V; n=4.32,4.89,5.92,7.05e12) and holes (V_BG=-8 V; n=4.84e12) in both bare and zero-padded FT traces, with no avoided crossing between LP and satellite.",
+            "summary": "LP splitting appears symmetrically for electrons (V_BG=+6,+7,+8,+9 V; n=4.32,4.89,5.92,7.05e12) and holes (V_BG=-8 V; n=4.84e12) in both bare and zero-padded FT traces, with no avoided crossing. Crucially, the card source itself already proposes separate, non-coherently overlapping plasmon modes of the asymmetric flake at different momenta (and notes N -> N +/- 2 transitions as another possibility) and states: 'Further discussion of the origin of the splitting is beyond the scope of this work.'",
         },
         {
             "id": "MAN-02",
@@ -267,12 +272,14 @@ def run_audit(out_dir: Path):
     n_calc = len(entries)
     n_flagged = sum(1 for e in entries if e["flagged"])
     report = {
-        "schema": "pc-2164-audit/1",
+        "schema": "pc-2164-audit/2",
         "checked_by_calculation_count": n_calc,
         "flagged_count": n_flagged,
         "passed_count": n_calc - n_flagged,
+        "withdrawn_count": len(withdrawn_flags),
         "manual_reading_only_count": len(manual_entries),
         "checked_by_calculation": entries,
+        "withdrawn_flags": withdrawn_flags,
         "manual_reading_only": manual_entries,
     }
     out_dir.mkdir(parents=True, exist_ok=True)
