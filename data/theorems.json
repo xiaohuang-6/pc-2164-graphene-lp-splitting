@@ -1,5 +1,5 @@
 {
-  "schema": "pc-2164-theorems/2",
+  "schema": "pc-2164-theorems/3",
   "source_arxiv": "2605.27319v2",
   "library_versions": {
     "sympy": "1.14.0",
@@ -155,7 +155,34 @@
         "strict_interlacing_verified": true
       }
     ],
-    "no_go_statement": "For any positive-definite coherent 1-cavity + M-matter Hopfield Hamiltonian with lowest mode w_1(B) = w_cyc(B), strict interlacing 0 < Omega_0 < w_1(B) < Omega_1 < ... forbids any second polariton branch in the open interval (Omega_0(B), w_cyc(B))."
+    "coherent_sub_fcyc_note": "Illustration only (not a fit to Fig. S9): adding a coherent mode at 0.75*f_cyc (e.g., higher-density patch n_patch = n/0.75^2 = 1.778*n) yields Omega_1 strictly in (0.75*f_cyc, f_cyc).",
+    "coherent_sub_fcyc_2p53": {
+      "eta_sub_0p15": {
+        "f_sub_THz": "0.97491",
+        "f_cyc_THz": "1.29989",
+        "g_sub_THz": "0.16887",
+        "Omega0_THz": "0.8111677334",
+        "Omega1_THz": "1.037990787",
+        "Omega2_THz": "1.956641367",
+        "n_lp_peaks": 2,
+        "lp_peak1_THz": "0.79900",
+        "lp_peak2_THz": "1.04500",
+        "peak2_below_fcyc": true
+      },
+      "g_sub_0p15_THz": {
+        "f_sub_THz": "0.97491",
+        "f_cyc_THz": "1.29989",
+        "g_sub_THz": "0.15000",
+        "Omega0_THz": "0.8217856077",
+        "Omega1_THz": "1.028628250",
+        "Omega2_THz": "1.948939772",
+        "n_lp_peaks": 2,
+        "lp_peak1_THz": "0.80900",
+        "lp_peak2_THz": "1.03400",
+        "peak2_below_fcyc": true
+      }
+    },
+    "no_go_statement": "For any positive-definite coherent 1-cavity + M-matter Hopfield Hamiltonian with NO matter mode below w_cyc(B) (i.e., lowest mode w_1(B) >= w_cyc(B)), strict interlacing 0 < Omega_0 < w_1(B) < Omega_1 < ... forbids any second polariton branch in the open interval (Omega_0(B), w_cyc(B)). This does NOT exclude coherent models that include a matter mode strictly below w_cyc(B) (e.g., a higher-density patch, not covered by the equal-density collapse theorem)."
   },
   "theorem_2_multipole_exclusion": {
     "large_N_quad_coeff_limit": "1/2 (gives |F2/F1| ~ (1/4)*q*R_c)",
@@ -376,6 +403,28 @@
       "lo": "0.0514441403608878317",
       "hi": "0.0514441403608878317"
     },
+    "G_BG_required_for_fp_0p50THz_n705": {
+      "L_6.03um": {
+        "G_BG_mS": "31.987353",
+        "R_sq_ohm": "31.262355",
+        "T_pow_rel_bare": "0.072027952"
+      },
+      "L_15.0um": {
+        "G_BG_mS": "17.792674",
+        "R_sq_ohm": "56.202906",
+        "T_pow_rel_bare": "0.15792827"
+      },
+      "L_20.0um": {
+        "G_BG_mS": "17.750240",
+        "R_sq_ohm": "56.337265",
+        "T_pow_rel_bare": "0.15838318"
+      },
+      "L_30.0um": {
+        "G_BG_mS": "17.555016",
+        "R_sq_ohm": "56.963776",
+        "T_pow_rel_bare": "0.16050161"
+      }
+    },
     "C_top_over_C_bot_static": {
       "mid": "0.275794938351719663",
       "rad": "7.31786e-81",
@@ -392,14 +441,117 @@
     "continuous_onset_baseline_R_imp": 0.92403,
     "onset_sensitivity_min_finite_1e12_cm2": 0.53,
     "onset_sensitivity_max_finite_1e12_cm2": 8.04,
-    "onset_sensitivity_rows": 20,
+    "onset_sensitivity_rows": 29,
+    "m5_reconciliation_rows": 80,
+    "m5_reconciliation_B2p2": {
+      "ideal_ref_fp0p50": {
+        "fp_705_THz": "0.500000",
+        "gam2_THz": "0.132000",
+        "f_cyc_THz": "1.13034",
+        "n_lp_peaks": 2,
+        "lp_peak1_THz": "0.78700",
+        "lp_peak2_THz": "1.05500",
+        "peak2_below_fcyc": true,
+        "up2_gap_amp": "0.33816"
+      },
+      "ideal_sg_L6p03": {
+        "fp_705_THz": "0.443955",
+        "gam2_THz": "0.132000",
+        "f_cyc_THz": "1.13034",
+        "n_lp_peaks": 2,
+        "lp_peak1_THz": "0.78700",
+        "lp_peak2_THz": "1.04100",
+        "peak2_below_fcyc": true,
+        "up2_gap_amp": "0.33676"
+      },
+      "rg_L6p03_undamped": {
+        "fp_705_THz": "1.522021",
+        "gam2_THz": "0.132000",
+        "f_cyc_THz": "1.13034",
+        "n_lp_peaks": 2,
+        "lp_peak1_THz": "0.78700",
+        "lp_peak2_THz": "1.25800",
+        "peak2_below_fcyc": false,
+        "up2_gap_amp": "0.24868"
+      },
+      "rg_L6p03_damped": {
+        "fp_705_THz": "1.522021",
+        "gam2_THz": "0.973616",
+        "f_cyc_THz": "1.13034",
+        "n_lp_peaks": 2,
+        "lp_peak1_THz": "0.78700",
+        "lp_peak2_THz": "1.26200",
+        "peak2_below_fcyc": false,
+        "up2_gap_amp": "0.26763"
+      },
+      "rg_L15_undamped": {
+        "fp_705_THz": "1.060305",
+        "gam2_THz": "0.132000",
+        "f_cyc_THz": "1.13034",
+        "n_lp_peaks": 2,
+        "lp_peak1_THz": "0.78700",
+        "lp_peak2_THz": "1.19900",
+        "peak2_below_fcyc": false,
+        "up2_gap_amp": "0.28262"
+      },
+      "rg_L15_damped": {
+        "fp_705_THz": "1.060305",
+        "gam2_THz": "0.399038",
+        "f_cyc_THz": "1.13034",
+        "n_lp_peaks": 2,
+        "lp_peak1_THz": "0.78700",
+        "lp_peak2_THz": "1.19500",
+        "peak2_below_fcyc": false,
+        "up2_gap_amp": "0.26786"
+      },
+      "rg_L20_undamped": {
+        "fp_705_THz": "0.926721",
+        "gam2_THz": "0.132000",
+        "f_cyc_THz": "1.13034",
+        "n_lp_peaks": 2,
+        "lp_peak1_THz": "0.78700",
+        "lp_peak2_THz": "1.17100",
+        "peak2_below_fcyc": false,
+        "up2_gap_amp": "0.34014"
+      },
+      "rg_L20_damped": {
+        "fp_705_THz": "0.926721",
+        "gam2_THz": "0.309480",
+        "f_cyc_THz": "1.13034",
+        "n_lp_peaks": 2,
+        "lp_peak1_THz": "0.78700",
+        "lp_peak2_THz": "1.16400",
+        "peak2_below_fcyc": false,
+        "up2_gap_amp": "0.29594"
+      },
+      "rg_L30_undamped": {
+        "fp_705_THz": "0.761530",
+        "gam2_THz": "0.132000",
+        "f_cyc_THz": "1.13034",
+        "n_lp_peaks": 2,
+        "lp_peak1_THz": "0.78700",
+        "lp_peak2_THz": "1.12800",
+        "peak2_below_fcyc": true,
+        "up2_gap_amp": "0.34637"
+      },
+      "rg_L30_damped": {
+        "fp_705_THz": "0.761530",
+        "gam2_THz": "0.230360",
+        "f_cyc_THz": "1.13034",
+        "n_lp_peaks": 2,
+        "lp_peak1_THz": "0.78700",
+        "lp_peak2_THz": "1.12100",
+        "peak2_below_fcyc": true,
+        "up2_gap_amp": "0.32511"
+      }
+    },
     "atlas_rows": 11,
     "matrix_models": 8,
     "falsifiable_experiments": [
       "1. In-plane polarizer rotation / circular polarization helicity: the source-proposed finite-k magnetoplasmon hypothesis (tested by M5) predicts reduced helicity selectivity vs uniform CR (cf. Yahniuk et al. 2026) and shifts weight with H-slot orientation.",
       "2. Tilted magnetic field (fixed B_perp, varying B_parallel): separates orbital/plasmon modes (B_perp only) from spin/Zeeman splittings (B_tot).",
       "3. Resonator gap-width w_gap & flake-reshaping lithography: finite-k magnetoplasmons shift blue-ward as w_gap shrinks (ideal-gate f_p ~ pi/w_gap or resistive-gate scaling), while H4/H5 stay fixed.",
-      "4. Back-gate sheet conductance G_BG swap (Cr/Pt vs thick graphite vs high-R gate): tests exact resistive-gate RC screening crossover L_rc = pi*sqrt(G_BG*d_b/(w*eps0*eps_z))."
+      "4. Back-gate sheet conductance G_BG swap (Cr/Pt vs thick graphite vs high-R gate): directly tests the Theorem 3 resistive-gate RC crossover L_rc = pi*sqrt(G_BG*d_b/(w*eps0*eps_z)) and whether stronger screening recovers f_p ~ 0.5 THz."
     ]
   }
 }

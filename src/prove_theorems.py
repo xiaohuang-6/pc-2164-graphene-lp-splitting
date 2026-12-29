@@ -10,6 +10,8 @@ Outputs (written to argv[1], default ./data):
   - plasmon_dispersion.csv
   - resolvability_atlas.csv
   - onset_sensitivity.csv
+  - m5_resistive_reconciliation.csv
+  - coherent_sub_fcyc_test.csv
   - model_matrix.json
 """
 import csv
@@ -319,6 +321,72 @@ def prove_theorem_1():
     cri_ratio_at_res = sp.simplify((re_minus / re_plus).subs(w, w1))
     assert sp.simplify(cri_ratio_at_res - gam_s**2 / (4 * w1**2 + gam_s**2)) == 0
 
+    # 1f. Coherent sub-f_cyc illustration (NOT excluded by Theorem 1a; NOT a fit to Fig. S9)
+    #     Adding a matter mode at f_sub = 0.75 * f_cyc (e.g. higher-density patch n_patch = n/0.75^2 = 1.778*n)
+    #     creates a branch strictly in (f_sub, f_cyc) by Cauchy interlacing itself.
+    #     Test both normalized coupling eta_sub = 0.15 (g_sub = 0.15*sqrt(wc*f_sub)) and constant g_sub = 0.15 THz.
+    wc_f = 1.30
+    kappa_f = 0.45
+    gam_f = 0.132
+    ws_sub = [0.40 + 0.001 * i for i in range(1801)]
+    sub_rows = []
+    sub_interlacing_2p53 = {}
+    for variant, mode_fn in [
+        ("eta_sub_0p15", lambda f_sub_v: Arb("0.15") * arb_sqrt(F_CAV_THZ * f_sub_v)),
+        ("g_sub_0p15_THz", lambda f_sub_v: Arb("0.15")),
+    ]:
+        for B_str in ["1.8", "2.0", "2.2", "2.4", "2.53", "2.6", "2.8", "3.0"]:
+            B = Arb(B_str)
+            f_cyc = F_CAV_THZ * B / Bx_705
+            f_sub = Arb("0.75") * f_cyc
+            g1_v = eta1_705 * arb_sqrt(F_CAV_THZ * f_cyc)
+            gs_v = mode_fn(f_sub)
+            rts = hopfield_roots_arb(F_CAV_THZ, [(f_sub, gs_v), (f_cyc, g1_v)])
+            assert Arb(0) < rts[0] < f_sub < rts[1] < f_cyc < rts[2], "Sub-f_cyc interlacing violated"
+            f_cyc_f = float(f_cyc.mid())
+            f_sub_f = float(f_sub.mid())
+            g1_f = float(g1_v.mid())
+            gs_f = float(gs_v.mid())
+            ts = [
+                T_cav_mp(w, wc_f, kappa_f, [(f_cyc_f, g1_f, gam_f), (f_sub_f, gs_f, gam_f)])
+                for w in ws_sub
+            ]
+            pks = count_peaks(ws_sub, ts, 0.55, 1.45, 0.04)
+            p1 = pks[0][0] if len(pks) >= 1 else 0.0
+            a1 = pks[0][1] if len(pks) >= 1 else 0.0
+            p2 = pks[1][0] if len(pks) >= 2 else 0.0
+            a2 = pks[1][1] if len(pks) >= 2 else 0.0
+            row = {
+                "variant": variant,
+                "B_T": B_str,
+                "f_sub_THz": f"{f_sub_f:.5f}",
+                "f_cyc_THz": f"{f_cyc_f:.5f}",
+                "g_sub_THz": f"{gs_f:.5f}",
+                "coh_Omega0_THz": arb_str(rts[0], 10),
+                "coh_Omega1_THz": arb_str(rts[1], 10),
+                "coh_Omega2_THz": arb_str(rts[2], 10),
+                "n_lp_peaks": len(pks),
+                "lp_peak1_THz": f"{p1:.5f}",
+                "lp_peak2_THz": f"{p2:.5f}",
+                "lp_amp1": f"{a1:.5f}",
+                "lp_amp2": f"{a2:.5f}",
+                "peak2_below_fcyc": bool(len(pks) >= 2 and p2 < f_cyc_f),
+            }
+            sub_rows.append(row)
+            if B_str == "2.53":
+                sub_interlacing_2p53[variant] = {
+                    "f_sub_THz": row["f_sub_THz"],
+                    "f_cyc_THz": row["f_cyc_THz"],
+                    "g_sub_THz": row["g_sub_THz"],
+                    "Omega0_THz": row["coh_Omega0_THz"],
+                    "Omega1_THz": row["coh_Omega1_THz"],
+                    "Omega2_THz": row["coh_Omega2_THz"],
+                    "n_lp_peaks": len(pks),
+                    "lp_peak1_THz": row["lp_peak1_THz"],
+                    "lp_peak2_THz": row["lp_peak2_THz"],
+                    "peak2_below_fcyc": row["peak2_below_fcyc"],
+                }
+
     return {
         "pzw_charpoly_residual": "0",
         "eq4_B0_asymptote_residual": "0",
@@ -339,12 +407,16 @@ def prove_theorem_1():
         "n705_nu_x": arb_bounds(nu_705),
         "n705_Bx_T": arb_bounds(Bx_705),
         "interlacing_n705_fp050": interlacing_checks,
+        "coherent_sub_fcyc_note": "Illustration only (not a fit to Fig. S9): adding a coherent mode at 0.75*f_cyc (e.g., higher-density patch n_patch = n/0.75^2 = 1.778*n) yields Omega_1 strictly in (0.75*f_cyc, f_cyc).",
+        "coherent_sub_fcyc_2p53": sub_interlacing_2p53,
         "no_go_statement": (
-            "For any positive-definite coherent 1-cavity + M-matter Hopfield Hamiltonian with "
-            "lowest mode w_1(B) = w_cyc(B), strict interlacing 0 < Omega_0 < w_1(B) < Omega_1 < ... "
-            "forbids any second polariton branch in the open interval (Omega_0(B), w_cyc(B))."
+            "For any positive-definite coherent 1-cavity + M-matter Hopfield Hamiltonian with NO matter "
+            "mode below w_cyc(B) (i.e., lowest mode w_1(B) >= w_cyc(B)), strict interlacing "
+            "0 < Omega_0 < w_1(B) < Omega_1 < ... forbids any second polariton branch in the open interval "
+            "(Omega_0(B), w_cyc(B)). This does NOT exclude coherent models that include a matter mode "
+            "strictly below w_cyc(B) (e.g., a higher-density patch, not covered by the equal-density collapse theorem)."
         ),
-    }
+    }, sub_rows
 
 
 def prove_theorem_2():
@@ -612,6 +684,43 @@ def prove_theorem_3(out_dir: Path):
     C_t_static = Arb(1) / (D_T_HBN_M / (EPS0 * EPS_HBN_Z) + D_AL2O3_M / (EPS0 * EPS_AL2O3))
     cap_ratio_tb = C_t_static / C_g_0
 
+    # Quantify what sheet conductance G_BG (and normal-incidence T/T_bare on Si) is needed
+    # for resistive-gate f_rg_re(L, n=7.05) to drop to 0.50 THz (the legacy M5 value).
+    def f_rg_re_at_G(L_um_v, G_val):
+        q_v = arb_pi() / (Arb(str(L_um_v)) * Arb("1e-6"))
+        C_bot_v = EPS0 * eps_ani * q_v / arb_tanh(q_v * d_eff_b)
+        C_top_v = EPS0 * EPS_TOP_EFF * q_v
+        C_si_v = EPS0 * EPS_SI * q_v
+        a_s_v = flint.acb(C_bot_v) / (flint.acb(C_bot_v + C_si_v) + flint.acb(0, G_val * q_v * q_v / w_est))
+        C_eff_v = flint.acb(C_top_v) + flint.acb(C_bot_v) * (flint.acb(1) - a_s_v)
+        wp_v = (flint.acb(D705 * q_v * q_v) / C_eff_v).sqrt() / (Arb(2) * arb_pi() * Arb("1e12"))
+        return wp_v.real
+
+    g_for_0p50 = {}
+    for L_str in ["6.03", "15.0", "20.0", "30.0"]:
+        # Check whether f_rg_re can reach 0.50 THz between 1.5 mS and 10 S
+        if f_rg_re_at_G(L_str, Arb("1.5e-3")) <= Arb("0.50"):
+            g_entry = {"G_BG_mS": "<=1.5", "R_sq_ohm": ">=667", "T_pow_rel_bare": ">=0.786"}
+        elif f_rg_re_at_G(L_str, Arb("10.0")) > Arb("0.50"):
+            g_entry = {"G_BG_mS": ">10000", "R_sq_ohm": "<0.1", "T_pow_rel_bare": "<1e-4"}
+        else:
+            lo_g = Arb("1.5e-3").log()
+            hi_g = Arb("10.0").log()
+            for _ in range(80):
+                mid_g = (lo_g + hi_g) / Arb(2)
+                if f_rg_re_at_G(L_str, mid_g.exp()) > Arb("0.50"):
+                    lo_g = mid_g
+                else:
+                    hi_g = mid_g
+            G_sol = ((lo_g + hi_g) / Arb(2)).exp()
+            t_sol = (Arb(2) / (Arb(1) + n_si + Z0 * G_sol) / t_rel_bare) ** 2
+            g_entry = {
+                "G_BG_mS": arb_str(G_sol * Arb("1e3"), 8),
+                "R_sq_ohm": arb_str(Arb(1) / G_sol, 8),
+                "T_pow_rel_bare": arb_str(t_sol, 8),
+            }
+        g_for_0p50[f"L_{L_str}um"] = g_entry
+
     return {
         "ideal_gate_limit_residual": "0",
         "ungated_limit_residual": "0",
@@ -627,6 +736,7 @@ def prove_theorem_3(out_dir: Path):
         "T_pow_rel_bare_G_1p5mS": arb_bounds(T_pow_ratio_1p5mS),
         "T_pow_rel_bare_sigma_1p5Sm_x_4nm": arb_bounds(T_pow_ratio_1p5Sm),
         "T_pow_rel_bare_G_40mS": arb_bounds(T_pow_ratio_40mS),
+        "G_BG_required_for_fp_0p50THz_n705": g_for_0p50,
         "C_top_over_C_bot_static": arb_bounds(cap_ratio_tb),
         "dispersion_rows": len(rows),
         "note_G_BG": (
@@ -674,7 +784,7 @@ def prove_theorem_5(out_dir: Path):
         / (Arb(4) * arb_pi() * HBAR * EPS0 * V_Z_M)
     )).mid())
 
-    def eval_m5_at(n12, fp_ref=0.50, eta2_ratio=0.35, weight_p=0.30, gam_197=0.25):
+    def eval_m5_at(n12, fp_ref=0.50, eta2_ratio=0.35, weight_p=0.30, gam_197=0.25, extra_gam2_705=0.0):
         eta1_arb = Arb(1) / W_CAV * arb_sqrt(
             E_C * E_C * W_CAV * G_D
             * arb_sqrt(arb_pi() * Arb(f"{n12:.4f}") * Arb("1e16") * V_F * V_F / (G_D * W_CAV * W_CAV))
@@ -686,9 +796,10 @@ def prove_theorem_5(out_dir: Path):
         fp_n = fp_ref * (n12 / 7.05) ** 0.25
         w2 = math.sqrt(wc * wc + fp_n * fp_n)
         gam_imp = gam_197 * math.sqrt(1.97 / n12)
+        gam2 = gam_imp + extra_gam2_705 * (n12 / 7.05) ** 0.25
         ts = [
             (1.0 - weight_p) * T_cav_mp(w, wc, kappa, [(wc, eta1_fit * wc, gam_imp)])
-            + weight_p * T_cav_mp(w, wc, kappa, [(w2, eta2_fit * math.sqrt(wc * w2), gam_imp)])
+            + weight_p * T_cav_mp(w, wc, kappa, [(w2, eta2_fit * math.sqrt(wc * w2), gam2)])
             for w in ws
         ]
         pks = count_peaks(ws, ts, 0.55, 1.45, 0.04)
@@ -742,96 +853,194 @@ def prove_theorem_5(out_dir: Path):
         w.writerows(rows)
 
     # 2. Continuous 0.01e12 cm^-2 onset sweep and parameter-sensitivity table
-    #    Fast bracket (step 0.10 from 0.50 to 10.00) + exhaustive 0.01 refinement inside bracket.
-    def find_onset_0p01(fp_ref=0.50, eta2_ratio=0.35, weight_p=0.30, gam_197=0.25, n_lo=0.50, n_hi=10.00):
+    #    (incl. Theorem 3 resistive-gate modes read directly from plasmon_dispersion.csv)
+    with open(out_dir / "plasmon_dispersion.csv", newline="") as f:
+        disp_rows = list(csv.DictReader(f))
+    disp_705 = {r["L_um"]: r for r in disp_rows if r["n_1e12_cm2"] == "7.05"}
+    rg_params = {}
+    for L_key in ["6.03", "15.00", "20.00", "30.00"]:
+        dr = disp_705[L_key]
+        rg_params[L_key] = (float(dr["f_rg_re_THz"]), float(dr["f_rg_im_THz"]), float(dr["f_sg_THz"]))
+
+    def find_onset_0p01(fp_ref=0.50, eta2_ratio=0.35, weight_p=0.30, gam_197=0.25, extra_gam2_705=0.0, n_lo=0.50, n_hi=10.00):
         # First scan coarse step 0.10
         bracket_hi = None
         for idx in range(int(round((n_hi - n_lo) / 0.10)) + 1):
             n_try = round(n_lo + 0.10 * idx, 2)
-            pks, r_val, *_ = eval_m5_at(n_try, fp_ref, eta2_ratio, weight_p, gam_197)
+            pks, r_val, *_ = eval_m5_at(n_try, fp_ref, eta2_ratio, weight_p, gam_197, extra_gam2_705)
             if len(pks) >= 2:
                 bracket_hi = n_try
                 break
         if bracket_hi is None:
-            return None, None
+            return None, None, None
         scan_start = max(n_lo, round(bracket_hi - 0.10, 2))
         for j in range(int(round((bracket_hi - scan_start) / 0.01)) + 1):
             n_try = round(scan_start + 0.01 * j, 2)
-            pks, r_val, *_ = eval_m5_at(n_try, fp_ref, eta2_ratio, weight_p, gam_197)
+            pks, r_val, *_ = eval_m5_at(n_try, fp_ref, eta2_ratio, weight_p, gam_197, extra_gam2_705)
             if len(pks) >= 2:
-                return n_try, r_val
-        return bracket_hi, None
+                return n_try, r_val, pks[1][0]
+        return bracket_hi, None, None
 
     # Confirm baseline onset via exhaustive 0.01 sweep on [3.00, 4.40] as extra guard
-    baseline_onset, baseline_R = find_onset_0p01(0.50, 0.35, 0.30, 0.25)
+    baseline_onset, baseline_R, baseline_pk2 = find_onset_0p01(0.50, 0.35, 0.30, 0.25, 0.0)
     assert baseline_onset is not None, "Baseline M5 onset not found in [0.50, 10.00]"
     pks_below, *_ = eval_m5_at(round(baseline_onset - 0.01, 2))
     pks_at, *_ = eval_m5_at(baseline_onset)
     assert len(pks_below) == 1 and len(pks_at) >= 2, "Baseline 0.01 onset bracket check failed"
 
     sensitivity_specs = [
-        ("baseline", 0.50, 0.35, 0.30, 0.25),
-        ("ratio_0p20", 0.50, 0.20, 0.30, 0.25),
-        ("ratio_0p25", 0.50, 0.25, 0.30, 0.25),
-        ("ratio_0p30", 0.50, 0.30, 0.30, 0.25),
-        ("ratio_0p40", 0.50, 0.40, 0.30, 0.25),
-        ("ratio_0p45", 0.50, 0.45, 0.30, 0.25),
-        ("ratio_0p50", 0.50, 0.50, 0.30, 0.25),
-        ("weight_0p15", 0.50, 0.35, 0.15, 0.25),
-        ("weight_0p20", 0.50, 0.35, 0.20, 0.25),
-        ("weight_0p25", 0.50, 0.35, 0.25, 0.25),
-        ("weight_0p35", 0.50, 0.35, 0.35, 0.25),
-        ("weight_0p40", 0.50, 0.35, 0.40, 0.25),
-        ("weight_0p50", 0.50, 0.35, 0.50, 0.25),
-        ("fp_0p35", 0.35, 0.35, 0.30, 0.25),
-        ("fp_0p40", 0.40, 0.35, 0.30, 0.25),
-        ("fp_0p60", 0.60, 0.35, 0.30, 0.25),
-        ("fp_0p70", 0.70, 0.35, 0.30, 0.25),
-        ("gam197_0p20", 0.50, 0.35, 0.30, 0.20),
-        ("gam197_0p30", 0.50, 0.35, 0.30, 0.30),
-        ("cpp17_spectra_params", 0.50, 0.375, 0.30, 0.25),
+        ("baseline", 0.50, 0.35, 0.30, 0.25, 0.0),
+        ("ratio_0p20", 0.50, 0.20, 0.30, 0.25, 0.0),
+        ("ratio_0p25", 0.50, 0.25, 0.30, 0.25, 0.0),
+        ("ratio_0p30", 0.50, 0.30, 0.30, 0.25, 0.0),
+        ("ratio_0p40", 0.50, 0.40, 0.30, 0.25, 0.0),
+        ("ratio_0p45", 0.50, 0.45, 0.30, 0.25, 0.0),
+        ("ratio_0p50", 0.50, 0.50, 0.30, 0.25, 0.0),
+        ("weight_0p15", 0.50, 0.35, 0.15, 0.25, 0.0),
+        ("weight_0p20", 0.50, 0.35, 0.20, 0.25, 0.0),
+        ("weight_0p25", 0.50, 0.35, 0.25, 0.25, 0.0),
+        ("weight_0p35", 0.50, 0.35, 0.35, 0.25, 0.0),
+        ("weight_0p40", 0.50, 0.35, 0.40, 0.25, 0.0),
+        ("weight_0p50", 0.50, 0.35, 0.50, 0.25, 0.0),
+        ("fp_0p35", 0.35, 0.35, 0.30, 0.25, 0.0),
+        ("fp_0p40", 0.40, 0.35, 0.30, 0.25, 0.0),
+        ("fp_0p60", 0.60, 0.35, 0.30, 0.25, 0.0),
+        ("fp_0p70", 0.70, 0.35, 0.30, 0.25, 0.0),
+        ("gam197_0p20", 0.50, 0.35, 0.30, 0.20, 0.0),
+        ("gam197_0p30", 0.50, 0.35, 0.30, 0.30, 0.0),
+        ("cpp17_spectra_params", 0.50, 0.375, 0.30, 0.25, 0.0),
+        ("ideal_sg_L6p03", rg_params["6.03"][2], 0.35, 0.30, 0.25, 0.0),
+        ("rg_L6p03_undamped", rg_params["6.03"][0], 0.35, 0.30, 0.25, 0.0),
+        ("rg_L6p03_damped", rg_params["6.03"][0], 0.35, 0.30, 0.25, 2.0 * abs(rg_params["6.03"][1])),
+        ("rg_L15_undamped", rg_params["15.00"][0], 0.35, 0.30, 0.25, 0.0),
+        ("rg_L15_damped", rg_params["15.00"][0], 0.35, 0.30, 0.25, 2.0 * abs(rg_params["15.00"][1])),
+        ("rg_L20_undamped", rg_params["20.00"][0], 0.35, 0.30, 0.25, 0.0),
+        ("rg_L20_damped", rg_params["20.00"][0], 0.35, 0.30, 0.25, 2.0 * abs(rg_params["20.00"][1])),
+        ("rg_L30_undamped", rg_params["30.00"][0], 0.35, 0.30, 0.25, 0.0),
+        ("rg_L30_damped", rg_params["30.00"][0], 0.35, 0.30, 0.25, 2.0 * abs(rg_params["30.00"][1])),
     ]
     sens_rows = []
     finite_onsets = []
-    for label, fp_r, rat, wp, g197 in sensitivity_specs:
-        n_on, r_on = find_onset_0p01(fp_r, rat, wp, g197)
+    for label, fp_r, rat, wp, g197, eg2 in sensitivity_specs:
+        n_on, r_on, pk2_on = find_onset_0p01(fp_r, rat, wp, g197, eg2)
         if n_on is not None:
-            finite_onsets.append(n_on)
+            if not label.startswith(("rg_", "ideal_sg_")):
+                finite_onsets.append(n_on)
             first_pan = next((p for p in DENSITIES_ALL if p >= n_on), None)
             sens_rows.append({
                 "case": label,
-                "fp_ref_THz": f"{fp_r:.2f}",
+                "fp_ref_THz": f"{fp_r:.6f}",
                 "eta2_over_eta1": f"{rat:.3f}",
                 "weight_p": f"{wp:.2f}",
                 "gam_197_THz": f"{g197:.2f}",
+                "extra_gam2_705_THz": f"{eg2:.6f}",
                 "n_onset_0p01_1e12_cm2": f"{n_on:.2f}",
                 "first_panel_ge_onset_1e12_cm2": f"{first_pan:.2f}" if first_pan is not None else ">7.05",
                 "R_imp_at_onset": f"{r_on:.5f}",
+                "peak2_at_onset_THz": f"{pk2_on:.5f}",
                 "status": "resolved_le_10",
             })
         else:
             sens_rows.append({
                 "case": label,
-                "fp_ref_THz": f"{fp_r:.2f}",
+                "fp_ref_THz": f"{fp_r:.6f}",
                 "eta2_over_eta1": f"{rat:.3f}",
                 "weight_p": f"{wp:.2f}",
                 "gam_197_THz": f"{g197:.2f}",
+                "extra_gam2_705_THz": f"{eg2:.6f}",
                 "n_onset_0p01_1e12_cm2": ">10.00",
                 "first_panel_ge_onset_1e12_cm2": ">7.05",
                 "R_imp_at_onset": "NA",
+                "peak2_at_onset_THz": "NA",
                 "status": "not_resolved_le_10",
             })
 
     with open(out_dir / "onset_sensitivity.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(sens_rows[0].keys()))
+        w = csv.DictWriter(f, fieldnames=list(sens_rows[0].keys()), lineterminator="\n")
         w.writeheader()
         w.writerows(sens_rows)
 
-    # 3. Qualitative mechanism comparison (hand-typed PASS/FAIL 6/6 scorecard WITHDRAWN)
+    # 2b. Direct M5 reconciliation against Theorem 3 resistive-gate plasmon frequencies at n=7.05e12
+    #     Same other parameters as spectra_models_n705.csv: wc=1.30, kappa=0.45, gam=0.132, eta1=0.40, eta2=0.15, p=0.30.
+    n705_m2 = Arb("7.05e16")
+    nu_705 = arb_sqrt(arb_pi() * n705_m2 * V_F * V_F / (G_D * W_CAV * W_CAV))
+    Bx_705 = float((Arb(2) * HBAR * W_CAV * W_CAV / (E_C * V_F * V_F) * nu_705).mid())
+    gam_base = 0.132
+    eta1_m5 = 0.40
+    eta2_m5 = 0.15
+    rec_cases = [
+        ("ideal_ref_fp0p50", "ref_5to6", "imp_only", 0.50, 0.0),
+        ("ideal_sg_L6p03", "6.03", "imp_only", rg_params["6.03"][2], 0.0),
+        ("rg_L6p03_undamped", "6.03", "imp_only", rg_params["6.03"][0], 0.0),
+        ("rg_L6p03_damped", "6.03", "imp_plus_2im", rg_params["6.03"][0], 2.0 * abs(rg_params["6.03"][1])),
+        ("rg_L15_undamped", "15.00", "imp_only", rg_params["15.00"][0], 0.0),
+        ("rg_L15_damped", "15.00", "imp_plus_2im", rg_params["15.00"][0], 2.0 * abs(rg_params["15.00"][1])),
+        ("rg_L20_undamped", "20.00", "imp_only", rg_params["20.00"][0], 0.0),
+        ("rg_L20_damped", "20.00", "imp_plus_2im", rg_params["20.00"][0], 2.0 * abs(rg_params["20.00"][1])),
+        ("rg_L30_undamped", "30.00", "imp_only", rg_params["30.00"][0], 0.0),
+        ("rg_L30_damped", "30.00", "imp_plus_2im", rg_params["30.00"][0], 2.0 * abs(rg_params["30.00"][1])),
+    ]
+    ws_rec = [0.40 + 0.001 * i for i in range(1801)]
+    rec_rows = []
+    rec_2p2_summary = {}
+    for cname, L_lbl, dmode, fp_val, eg2 in rec_cases:
+        gam2_val = gam_base + eg2
+        for B_val in [1.8, 2.0, 2.2, 2.4, 2.53, 2.6, 2.8, 3.0]:
+            w1 = wc * B_val / Bx_705
+            w2 = math.sqrt(w1 * w1 + fp_val * fp_val)
+            g1 = eta1_m5 * math.sqrt(wc * w1)
+            g2 = eta2_m5 * math.sqrt(wc * w2)
+            ts = [
+                0.70 * T_cav_mp(w, wc, kappa, [(w1, g1, gam_base)])
+                + 0.30 * T_cav_mp(w, wc, kappa, [(w2, g2, gam2_val)])
+                for w in ws_rec
+            ]
+            pks = count_peaks(ws_rec, ts, 0.55, 1.45, 0.04)
+            gap_amp = max(ts[i] for i, w in enumerate(ws_rec) if 1.48 <= w <= 1.65)
+            p1 = pks[0][0] if len(pks) >= 1 else 0.0
+            a1 = pks[0][1] if len(pks) >= 1 else 0.0
+            p2 = pks[1][0] if len(pks) >= 2 else 0.0
+            a2 = pks[1][1] if len(pks) >= 2 else 0.0
+            below = bool(len(pks) >= 2 and p2 < w1)
+            r = {
+                "mode_case": cname,
+                "L_um": L_lbl,
+                "damping_mode": dmode,
+                "fp_705_THz": f"{fp_val:.6f}",
+                "gam2_THz": f"{gam2_val:.6f}",
+                "B_T": f"{B_val:.2f}",
+                "f_cyc_THz": f"{w1:.5f}",
+                "n_lp_peaks": len(pks),
+                "lp_peak1_THz": f"{p1:.5f}",
+                "lp_peak2_THz": f"{p2:.5f}",
+                "peak2_below_fcyc": below,
+                "lp_amp1": f"{a1:.5f}",
+                "lp_amp2": f"{a2:.5f}",
+                "up2_gap_amp": f"{gap_amp:.5f}",
+            }
+            rec_rows.append(r)
+            if abs(B_val - 2.2) < 1e-6:
+                rec_2p2_summary[cname] = {
+                    "fp_705_THz": r["fp_705_THz"],
+                    "gam2_THz": r["gam2_THz"],
+                    "f_cyc_THz": r["f_cyc_THz"],
+                    "n_lp_peaks": len(pks),
+                    "lp_peak1_THz": r["lp_peak1_THz"],
+                    "lp_peak2_THz": r["lp_peak2_THz"],
+                    "peak2_below_fcyc": below,
+                    "up2_gap_amp": r["up2_gap_amp"],
+                }
+
+    with open(out_dir / "m5_resistive_reconciliation.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rec_rows[0].keys()), lineterminator="\n")
+        w.writeheader()
+        w.writerows(rec_rows)
+
+    # 3. Qualitative mechanism comparison (hand-typed PASS/FAIL scorecard WITHDRAWN)
     #    No raw Fig. S9 peak-position table is deposited by the card source, and M5 uses
     #    illustrative hand-set parameters (f_p, eta2/eta1, weight p, gamma_imp).
     matrix = {
-        "schema": "pc-2164-model-comparison/2",
+        "schema": "pc-2164-model-comparison/3",
         "scoring_status": "WITHDRAWN_NO_DEPOSITED_PEAK_DATA",
         "source_attribution": (
             "The card source (arXiv:2605.27319v2, main text p. 4 at Fig. 2c and SI pp. 16-17 "
@@ -841,11 +1050,12 @@ def prove_theorem_5(out_dir: Path):
             "rather than introducing a new candidate."
         ),
         "parameter_disclosure": (
-            "Quantitative PASS/FAIL scores and the previous 6/6 tally have been dropped because "
+            "Quantitative PASS/FAIL scores and the previous tally have been dropped because "
             "no deposited Fig. S9 peak-position dataset exists and the M5 illustrative parameters "
-            "are hand-set: f_p(7.05)=0.50 THz, weight p=0.30, gamma_imp(1.97)=0.25 THz (0.132 THz "
-            "at n=7.05), kappa=0.45 THz, eta1_fit(7.05)=0.40 (Eq. 47 gives 0.4392), and "
-            "eta2/eta1=0.35 in resolvability_atlas.csv (0.375, i.e. eta2=0.15, in spectra_models_n705.csv)."
+            "are hand-set: f_p(7.05)=0.50 THz (ideal-gate gap scale, NOT Theorem 3 resistive-gate), "
+            "weight p=0.30, gamma_imp(1.97)=0.25 THz (0.132 THz at n=7.05), kappa=0.45 THz, "
+            "eta1_fit(7.05)=0.40 (Eq. 47 gives 0.4392), and eta2/eta1=0.35 in resolvability_atlas.csv "
+            "(0.375, i.e. eta2=0.15, in spectra_models_n705.csv and m5_resistive_reconciliation.csv)."
         ),
         "models": [
             {
@@ -863,22 +1073,24 @@ def prove_theorem_5(out_dir: Path):
                 "id": "H2a_incoherent_finite_k_mp",
                 "name": "Non-coherently overlapping finite-k plasmon + CR (source-proposed mechanism tested by M5)",
                 "proposed_in_source": True,
-                "verdict": "SOURCE_PROPOSED_HYPOTHESIS_CONSISTENT_ILLUSTRATIVE_PARAMS",
+                "verdict": "TENSION_WITH_RESISTIVE_GATE_THEOREM_3",
                 "evidence": (
-                    "At illustrative hand-set parameters (spectra_models_n705.csv: f_p=0.50 THz, eta2=0.15, p=0.30, "
-                    "gam=0.132 THz), M5 remains split strictly below f_cyc(B) across B=2.2-2.8 T (0.787/1.055, "
-                    "0.875/1.129, 0.938/1.141 THz vs f_cyc=1.130, 1.300, 1.439 THz), but UP2 is only partially "
-                    "suppressed and the doublet onset is strongly parameter dependent (see data/onset_sensitivity.csv)."
+                    "At illustrative ideal-gate-like f_p=0.50 THz, M5 stays split below f_cyc across B=2.2-2.8 T, "
+                    "but that f_p conflicts with Theorem 3 at G_BG=1.5 mS (data/m5_resistive_reconciliation.csv): "
+                    "for L=6.03, 15, and 20 um (f_rg=1.522, 1.060, 0.927 THz), the B=2.2 T second peak shifts above "
+                    "f_cyc=1.130 THz; only L=30 um (0.762 THz, larger than the 18x20 um flake) stays below f_cyc at 2.2 T. "
+                    "Adding resistive damping 2*|f_rg_im| further broadens/alters the doublet. Onset is parameter dependent."
                 ),
             },
             {
                 "id": "H2b_coherent_1cav_M_mp",
-                "name": "Coherent single-cavity + M-mode bulk magnetoplasmon Hopfield (M2)",
+                "name": "Coherent single-cavity + M-mode bulk magnetoplasmon Hopfield (w_1 >= w_cyc; M2)",
                 "proposed_in_source": False,
-                "verdict": "EXCLUDED_BY_THEOREM_1A",
+                "verdict": "EXCLUDED_BY_THEOREM_1A_IF_NO_SUB_FCYC_MODE",
                 "evidence": (
-                    "Cauchy interlacing (Theorem 1a) forces every higher pole Omega_1 > w_cyc(B) "
-                    "(1.38-1.56 THz at B=2.53-2.90 T), and dissipative M2 yields 1 LP peak across B=1.8-3.0 T."
+                    "When no matter mode lies below w_cyc(B), Cauchy interlacing (Theorem 1a) forces every higher "
+                    "pole Omega_1 > w_cyc(B) (1.38-1.56 THz at B=2.53-2.90 T), and dissipative M2 yields 1 LP peak "
+                    "across B=1.8-3.0 T. This exclusion does NOT apply if a coherent mode lies below w_cyc(B)."
                 ),
             },
             {
@@ -887,8 +1099,8 @@ def prove_theorem_5(out_dir: Path):
                 "proposed_in_source": False,
                 "verdict": "EXCLUDED_BY_THEOREM_1B",
                 "evidence": (
-                    "Exact orthogonal rotation collapses K degenerate patches into 1 bright mode "
-                    "(g_eff=sqrt(sum g_j^2)) and K-1 dark modes: zero splitting."
+                    "Exact orthogonal rotation collapses K equal-density patches into 1 bright mode "
+                    "(g_eff=sqrt(sum g_j^2)) and K-1 dark modes: zero splitting. Does not cover unequal-density patches."
                 ),
             },
             {
@@ -903,22 +1115,24 @@ def prove_theorem_5(out_dir: Path):
             },
             {
                 "id": "H5_density_inhomogeneity",
-                "name": "Two-density patch (additive work-function vs multiplicative cap inhomogeneity; M7c/M7i)",
+                "name": "Two-density patch (additive work-function vs multiplicative cap inhomogeneity; incl. sub-f_cyc coherent mode)",
                 "proposed_in_source": False,
-                "verdict": "PARTIALLY_EXCLUDED",
+                "verdict": "PARTIALLY_EXCLUDED_SUB_FCYC_COHERENT_NOT_EXCLUDED",
                 "evidence": (
                     "Additive contact/Au doping dn breaks electron-hole symmetry (cf. Fig. S9 V_BG=+7 V vs -8 V). "
-                    "Coherent M7c places its secondary peak at 1.416 THz > f_cyc at B=2.53 T; multiplicative "
-                    "incoherent M7i collapses to 1 peak by B=2.6 T at the illustrative 0.55*n parameters."
+                    "Coherent M7c (0.92/1.15 f_cyc) puts peak 2 above f_cyc at B=2.53 T, and M7i (0.55*n) collapses by 2.6 T; "
+                    "however, a coherent higher-density patch WITH a matter mode strictly below f_cyc (illustrated by "
+                    "0.75*f_cyc in data/coherent_sub_fcyc_test.csv, NOT a fit to Fig. S9) is NOT excluded by Theorem 1a or 1b "
+                    "and yields a polariton branch strictly below f_cyc by interlacing itself."
                 ),
             },
             {
                 "id": "H6_bound_to_continuum_nonlocal",
                 "name": "Coherent bound-to-continuum nonlocal coupling (Rajabali 2021; M4)",
                 "proposed_in_source": False,
-                "verdict": "EXCLUDED_BY_SPECTRA_AND_THEOREM_1A",
+                "verdict": "EXCLUDED_BY_SPECTRA_AND_THEOREM_1A_IF_NO_SUB_FCYC_MODE",
                 "evidence": (
-                    "Broadens UP and attenuates LP at small B (q_d*d_gap ~ 1); M4 yields 1 LP peak "
+                    "Broadens UP and attenuates LP at small B (q_d*d_gap ~ 1); M4 (all modes >= w_cyc) yields 1 LP peak "
                     "across B=1.8-3.0 T without a satellite doublet."
                 ),
             },
@@ -947,13 +1161,15 @@ def prove_theorem_5(out_dir: Path):
         "onset_sensitivity_min_finite_1e12_cm2": min(finite_onsets),
         "onset_sensitivity_max_finite_1e12_cm2": max(finite_onsets),
         "onset_sensitivity_rows": len(sens_rows),
+        "m5_reconciliation_rows": len(rec_rows),
+        "m5_reconciliation_B2p2": rec_2p2_summary,
         "atlas_rows": len(rows),
         "matrix_models": len(matrix["models"]),
         "falsifiable_experiments": [
             "1. In-plane polarizer rotation / circular polarization helicity: the source-proposed finite-k magnetoplasmon hypothesis (tested by M5) predicts reduced helicity selectivity vs uniform CR (cf. Yahniuk et al. 2026) and shifts weight with H-slot orientation.",
             "2. Tilted magnetic field (fixed B_perp, varying B_parallel): separates orbital/plasmon modes (B_perp only) from spin/Zeeman splittings (B_tot).",
             "3. Resonator gap-width w_gap & flake-reshaping lithography: finite-k magnetoplasmons shift blue-ward as w_gap shrinks (ideal-gate f_p ~ pi/w_gap or resistive-gate scaling), while H4/H5 stay fixed.",
-            "4. Back-gate sheet conductance G_BG swap (Cr/Pt vs thick graphite vs high-R gate): tests exact resistive-gate RC screening crossover L_rc = pi*sqrt(G_BG*d_b/(w*eps0*eps_z)).",
+            "4. Back-gate sheet conductance G_BG swap (Cr/Pt vs thick graphite vs high-R gate): directly tests the Theorem 3 resistive-gate RC crossover L_rc = pi*sqrt(G_BG*d_b/(w*eps0*eps_z)) and whether stronger screening recovers f_p ~ 0.5 THz.",
         ],
     }
 
@@ -961,12 +1177,16 @@ def prove_theorem_5(out_dir: Path):
 def main():
     out_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data")
     out_dir.mkdir(parents=True, exist_ok=True)
-    t1 = prove_theorem_1()
+    t1, sub_rows = prove_theorem_1()
+    with open(out_dir / "coherent_sub_fcyc_test.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(sub_rows[0].keys()), lineterminator="\n")
+        w.writeheader()
+        w.writerows(sub_rows)
     t2 = prove_theorem_2()
     t3 = prove_theorem_3(out_dir)
     t5 = prove_theorem_5(out_dir)
     payload = {
-        "schema": "pc-2164-theorems/2",
+        "schema": "pc-2164-theorems/3",
         "source_arxiv": "2605.27319v2",
         "library_versions": {
             "sympy": sp.__version__,
@@ -985,6 +1205,7 @@ def main():
         f"PROVE_THEOREMS_OK panel_first={t5['first_panel_resolved_imp_1e12_cm2']} "
         f"cont_onset_0p01={t5['continuous_onset_0p01_baseline_1e12_cm2']} "
         f"sens_range=[{t5['onset_sensitivity_min_finite_1e12_cm2']},{t5['onset_sensitivity_max_finite_1e12_cm2']}] "
+        f"m5_rec_rows={t5['m5_reconciliation_rows']} "
         f"R_c_nm={t2['R_c_resonant_nm']['mid']}"
     )
 

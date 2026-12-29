@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-verify.py — Strict self-contained verification & 28-test adversarial tamper
-suite for PC-2164 (arXiv:2605.27319v2), revision 2.
+verify.py — Strict self-contained verification & 30-test adversarial tamper
+suite for PC-2164 (arXiv:2605.27319v2), revision 3.
 
 Refuses python3 -O / -OO (exit code 2).
 Usage:
@@ -52,10 +52,10 @@ def verify_core(repo_dir: Path) -> dict:
     mm = json.loads((data / "model_matrix.json").read_text(encoding="utf-8"))
     sm = json.loads((data / "sim_summary.json").read_text(encoding="utf-8"))
 
-    assert th["schema"] == "pc-2164-theorems/2", "bad theorems schema"
+    assert th["schema"] == "pc-2164-theorems/3", "bad theorems schema"
     assert au["schema"] == "pc-2164-audit/2", "bad audit schema"
     assert sm["schema"] == "pc-2164-cpp17/1", "bad cpp17 schema"
-    assert mm["schema"] == "pc-2164-model-comparison/2", "bad model_matrix schema"
+    assert mm["schema"] == "pc-2164-model-comparison/3", "bad model_matrix schema"
 
     # 1. Theorem 1 exact symbolic & interlacing invariants
     t1 = th["theorem_1_interlacing_and_collapse"]
@@ -79,6 +79,22 @@ def verify_core(repo_dir: Path) -> dict:
         lp1 = float(row["inc_LP1_THz"])
         assert 0.0 < lp < f1 < mp < f2 < up, f"interlacing violated at B={row['B_T']}"
         assert lp1 < lpi < f2 and lpi < 1.30, f"incoherent LP2 violated at B={row['B_T']}"
+    assert "NO matter mode below w_cyc" in t1["no_go_statement"], "no_go_statement must state w_1 >= w_cyc precondition"
+
+    with open(data / "coherent_sub_fcyc_test.csv", newline="") as f:
+        subrows = list(csv.DictReader(f))
+    assert len(subrows) == 16, "expected 2 variants x 8 B = 16 coherent sub-f_cyc rows"
+    for r in subrows:
+        f_sub = float(r["f_sub_THz"])
+        f_cyc = float(r["f_cyc_THz"])
+        o0 = float(r["coh_Omega0_THz"])
+        o1 = float(r["coh_Omega1_THz"])
+        o2 = float(r["coh_Omega2_THz"])
+        assert 0.0 < o0 < f_sub < o1 < f_cyc < o2, f"sub-f_cyc interlacing violated: {r}"
+        p2 = float(r["lp_peak2_THz"])
+        assert (r["peak2_below_fcyc"] == "True") == (int(r["n_lp_peaks"]) >= 2 and p2 < f_cyc)
+    sub_2p53_eta = [r for r in subrows if r["variant"] == "eta_sub_0p15" and r["B_T"] == "2.53"][0]
+    assert int(sub_2p53_eta["n_lp_peaks"]) == 2 and sub_2p53_eta["peak2_below_fcyc"] == "True"
 
     # 2. Theorem 2 multipole ratios & R_c invariance
     t2 = th["theorem_2_multipole_exclusion"]
@@ -157,13 +173,30 @@ def verify_core(repo_dir: Path) -> dict:
 
     with open(data / "onset_sensitivity.csv", newline="") as f:
         osrows = list(csv.DictReader(f))
-    assert len(osrows) == t5["onset_sensitivity_rows"] == 20
+    assert len(osrows) == t5["onset_sensitivity_rows"] == 29
     base_row = [r for r in osrows if r["case"] == "baseline"][0]
     assert abs(float(base_row["n_onset_0p01_1e12_cm2"]) - n_on_base) < 1e-9, "baseline onset CSV mismatch"
-    fin_ons = [float(r["n_onset_0p01_1e12_cm2"]) for r in osrows if r["status"] == "resolved_le_10"]
+    fin_ons = [float(r["n_onset_0p01_1e12_cm2"]) for r in osrows if r["status"] == "resolved_le_10" and not r["case"].startswith(("rg_", "ideal_sg_"))]
     assert abs(min(fin_ons) - float(t5["onset_sensitivity_min_finite_1e12_cm2"])) < 1e-9
     assert abs(max(fin_ons) - float(t5["onset_sensitivity_max_finite_1e12_cm2"])) < 1e-9
     assert max(fin_ons) - min(fin_ons) > 2.5, "onset sensitivity span unexpectedly narrow"
+
+    with open(data / "m5_resistive_reconciliation.csv", newline="") as f:
+        recrows = list(csv.DictReader(f))
+    assert len(recrows) == t5["m5_reconciliation_rows"] == 80, "expected 10 cases x 8 B = 80 rows"
+    for r in recrows:
+        f_cyc = float(r["f_cyc_THz"])
+        p2 = float(r["lp_peak2_THz"])
+        assert (r["peak2_below_fcyc"] == "True") == (int(r["n_lp_peaks"]) >= 2 and p2 < f_cyc)
+    # Confirm resistive-gate reconciliation matches plasmon_dispersion.csv at n=7.05
+    disp_705_map = {r["L_um"]: float(r["f_rg_re_THz"]) for r in prows if r["n_1e12_cm2"] == "7.05"}
+    for L_k, c_k in [("6.03", "rg_L6p03_undamped"), ("15.00", "rg_L15_undamped"), ("20.00", "rg_L20_undamped"), ("30.00", "rg_L30_undamped")]:
+        rr22 = [r for r in recrows if r["mode_case"] == c_k and r["B_T"] == "2.20"][0]
+        assert abs(float(rr22["fp_705_THz"]) - disp_705_map[L_k]) < 1e-6, f"M5 fp mismatch vs plasmon_dispersion for {c_k}"
+    # Verify L=6.03, 15, 20 um undamped peaks at 2.2 T lie strictly ABOVE f_cyc=1.13034 THz
+    for c_hi in ("rg_L6p03_undamped", "rg_L15_undamped", "rg_L20_undamped"):
+        rr22 = [r for r in recrows if r["mode_case"] == c_hi and r["B_T"] == "2.20"][0]
+        assert rr22["peak2_below_fcyc"] == "False", f"expected {c_hi} at 2.2 T not below f_cyc"
 
     def _collect_keys(obj):
         if isinstance(obj, dict):
@@ -361,7 +394,7 @@ def mutate_csv(path: Path, row_idx: int, col: str, val: str):
 
 
 def run_tamper_suite() -> int:
-    """28 adversarial tamper tests; each must be REJECTED by verify_core or verify_manifest."""
+    """30 adversarial tamper tests; each must be REJECTED by verify_core or verify_manifest."""
     tests = []
 
     def add(name, kind, mut):
@@ -404,6 +437,8 @@ def run_tamper_suite() -> int:
     add("T26_manifest_sha256_tamper", "manifest", lambda d: (d / "proof.md").write_text((d / "proof.md").read_text() + "\n# tamper\n"))
     add("T27_aud11_reinserted", "core", lambda d: mutate_json(d / "data/audit_report.json", lambda j: j["checked_by_calculation"].append({"id": "AUD-11", "kind": "checked_by_calculation", "printed_value": 2.0, "computed_value": 3.0, "rel_diff": 0.5, "rel_tol": 0.01, "flagged": True})))
     add("T28_hand_score_reinserted", "core", lambda d: mutate_json(d / "data/model_matrix.json", lambda j: j["models"][1].update({"scores": {"C1": "PASS"}})))
+    add("T29_sub_fcyc_flag_tamper", "core", lambda d: mutate_csv(d / "data/coherent_sub_fcyc_test.csv", 0, "coh_Omega1_THz", "9.99"))
+    add("T30_m5_rec_fp_tamper", "core", lambda d: mutate_csv(d / "data/m5_resistive_reconciliation.csv", 18, "fp_705_THz", "0.500000"))
 
     rejected = 0
     for name, kind, mut in tests:
@@ -422,7 +457,7 @@ def run_tamper_suite() -> int:
             if not failed:
                 raise RuntimeError(f"TAMPER TEST NOT REJECTED: {name}")
             rejected += 1
-    assert rejected == 28
+    assert rejected == 30
     return rejected
 
 
@@ -441,7 +476,7 @@ def main():
     print(f"TRACE_EVENTS={stats['trace_events']} PYC_COUNT={stats['pyc_count']} LEAK_HITS={stats['leak_hits']}")
     if args.run_tamper:
         rej = run_tamper_suite()
-        print(f"TAMPER_TESTS_REJECTED={rej}/28")
+        print(f"TAMPER_TESTS_REJECTED={rej}/30")
     print("VERIFY_PASS=True")
 
 

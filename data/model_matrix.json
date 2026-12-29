@@ -1,8 +1,8 @@
 {
-  "schema": "pc-2164-model-comparison/2",
+  "schema": "pc-2164-model-comparison/3",
   "scoring_status": "WITHDRAWN_NO_DEPOSITED_PEAK_DATA",
   "source_attribution": "The card source (arXiv:2605.27319v2, main text p. 4 at Fig. 2c and SI pp. 16-17 accompanying Fig. S9) already proposes separate, non-coherently overlapping plasmon modes of the asymmetric flake at different momenta (with Delta N = +/-2 transitions noted as another possibility). Our M5 analysis tests that source-proposed hypothesis rather than introducing a new candidate.",
-  "parameter_disclosure": "Quantitative PASS/FAIL scores and the previous 6/6 tally have been dropped because no deposited Fig. S9 peak-position dataset exists and the M5 illustrative parameters are hand-set: f_p(7.05)=0.50 THz, weight p=0.30, gamma_imp(1.97)=0.25 THz (0.132 THz at n=7.05), kappa=0.45 THz, eta1_fit(7.05)=0.40 (Eq. 47 gives 0.4392), and eta2/eta1=0.35 in resolvability_atlas.csv (0.375, i.e. eta2=0.15, in spectra_models_n705.csv).",
+  "parameter_disclosure": "Quantitative PASS/FAIL scores and the previous tally have been dropped because no deposited Fig. S9 peak-position dataset exists and the M5 illustrative parameters are hand-set: f_p(7.05)=0.50 THz (ideal-gate gap scale, NOT Theorem 3 resistive-gate), weight p=0.30, gamma_imp(1.97)=0.25 THz (0.132 THz at n=7.05), kappa=0.45 THz, eta1_fit(7.05)=0.40 (Eq. 47 gives 0.4392), and eta2/eta1=0.35 in resolvability_atlas.csv (0.375, i.e. eta2=0.15, in spectra_models_n705.csv and m5_resistive_reconciliation.csv).",
   "models": [
     {
       "id": "H1_quadrupole_dN2_Bernstein",
@@ -15,22 +15,22 @@
       "id": "H2a_incoherent_finite_k_mp",
       "name": "Non-coherently overlapping finite-k plasmon + CR (source-proposed mechanism tested by M5)",
       "proposed_in_source": true,
-      "verdict": "SOURCE_PROPOSED_HYPOTHESIS_CONSISTENT_ILLUSTRATIVE_PARAMS",
-      "evidence": "At illustrative hand-set parameters (spectra_models_n705.csv: f_p=0.50 THz, eta2=0.15, p=0.30, gam=0.132 THz), M5 remains split strictly below f_cyc(B) across B=2.2-2.8 T (0.787/1.055, 0.875/1.129, 0.938/1.141 THz vs f_cyc=1.130, 1.300, 1.439 THz), but UP2 is only partially suppressed and the doublet onset is strongly parameter dependent (see data/onset_sensitivity.csv)."
+      "verdict": "TENSION_WITH_RESISTIVE_GATE_THEOREM_3",
+      "evidence": "At illustrative ideal-gate-like f_p=0.50 THz, M5 stays split below f_cyc across B=2.2-2.8 T, but that f_p conflicts with Theorem 3 at G_BG=1.5 mS (data/m5_resistive_reconciliation.csv): for L=6.03, 15, and 20 um (f_rg=1.522, 1.060, 0.927 THz), the B=2.2 T second peak shifts above f_cyc=1.130 THz; only L=30 um (0.762 THz, larger than the 18x20 um flake) stays below f_cyc at 2.2 T. Adding resistive damping 2*|f_rg_im| further broadens/alters the doublet. Onset is parameter dependent."
     },
     {
       "id": "H2b_coherent_1cav_M_mp",
-      "name": "Coherent single-cavity + M-mode bulk magnetoplasmon Hopfield (M2)",
+      "name": "Coherent single-cavity + M-mode bulk magnetoplasmon Hopfield (w_1 >= w_cyc; M2)",
       "proposed_in_source": false,
-      "verdict": "EXCLUDED_BY_THEOREM_1A",
-      "evidence": "Cauchy interlacing (Theorem 1a) forces every higher pole Omega_1 > w_cyc(B) (1.38-1.56 THz at B=2.53-2.90 T), and dissipative M2 yields 1 LP peak across B=1.8-3.0 T."
+      "verdict": "EXCLUDED_BY_THEOREM_1A_IF_NO_SUB_FCYC_MODE",
+      "evidence": "When no matter mode lies below w_cyc(B), Cauchy interlacing (Theorem 1a) forces every higher pole Omega_1 > w_cyc(B) (1.38-1.56 THz at B=2.53-2.90 T), and dissipative M2 yields 1 LP peak across B=1.8-3.0 T. This exclusion does NOT apply if a coherent mode lies below w_cyc(B)."
     },
     {
       "id": "H3_degenerate_spatial_patches_1cav",
       "name": "Equal-density spatial patches coupled coherently to 1 cavity mode",
       "proposed_in_source": false,
       "verdict": "EXCLUDED_BY_THEOREM_1B",
-      "evidence": "Exact orthogonal rotation collapses K degenerate patches into 1 bright mode (g_eff=sqrt(sum g_j^2)) and K-1 dark modes: zero splitting."
+      "evidence": "Exact orthogonal rotation collapses K equal-density patches into 1 bright mode (g_eff=sqrt(sum g_j^2)) and K-1 dark modes: zero splitting. Does not cover unequal-density patches."
     },
     {
       "id": "H4_incoherent_weaker_coupling_fp0",
@@ -41,17 +41,17 @@
     },
     {
       "id": "H5_density_inhomogeneity",
-      "name": "Two-density patch (additive work-function vs multiplicative cap inhomogeneity; M7c/M7i)",
+      "name": "Two-density patch (additive work-function vs multiplicative cap inhomogeneity; incl. sub-f_cyc coherent mode)",
       "proposed_in_source": false,
-      "verdict": "PARTIALLY_EXCLUDED",
-      "evidence": "Additive contact/Au doping dn breaks electron-hole symmetry (cf. Fig. S9 V_BG=+7 V vs -8 V). Coherent M7c places its secondary peak at 1.416 THz > f_cyc at B=2.53 T; multiplicative incoherent M7i collapses to 1 peak by B=2.6 T at the illustrative 0.55*n parameters."
+      "verdict": "PARTIALLY_EXCLUDED_SUB_FCYC_COHERENT_NOT_EXCLUDED",
+      "evidence": "Additive contact/Au doping dn breaks electron-hole symmetry (cf. Fig. S9 V_BG=+7 V vs -8 V). Coherent M7c (0.92/1.15 f_cyc) puts peak 2 above f_cyc at B=2.53 T, and M7i (0.55*n) collapses by 2.6 T; however, a coherent higher-density patch WITH a matter mode strictly below f_cyc (illustrated by 0.75*f_cyc in data/coherent_sub_fcyc_test.csv, NOT a fit to Fig. S9) is NOT excluded by Theorem 1a or 1b and yields a polariton branch strictly below f_cyc by interlacing itself."
     },
     {
       "id": "H6_bound_to_continuum_nonlocal",
       "name": "Coherent bound-to-continuum nonlocal coupling (Rajabali 2021; M4)",
       "proposed_in_source": false,
-      "verdict": "EXCLUDED_BY_SPECTRA_AND_THEOREM_1A",
-      "evidence": "Broadens UP and attenuates LP at small B (q_d*d_gap ~ 1); M4 yields 1 LP peak across B=1.8-3.0 T without a satellite doublet."
+      "verdict": "EXCLUDED_BY_SPECTRA_AND_THEOREM_1A_IF_NO_SUB_FCYC_MODE",
+      "evidence": "Broadens UP and attenuates LP at small B (q_d*d_gap ~ 1); M4 (all modes >= w_cyc) yields 1 LP peak across B=1.8-3.0 T without a satellite doublet."
     },
     {
       "id": "H7_fine_splittings_CRI_and_2nd_cavity",
